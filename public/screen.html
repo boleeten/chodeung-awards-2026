@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>대형 화면 · 참, 고마웠상</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/css/app.css">
+<style>
+  html, body { height: 100%; overflow: hidden; }
+  body { font-size: 1.6vmin; }
+  .stage { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 4.5vmin 5.5vmin; }
+  .top { display: flex; justify-content: space-between; align-items: center; font-size: 1.5vmin; font-weight: 500; letter-spacing: 0.32em; }
+  .top .ph { color: var(--green-700); font-weight: 700; letter-spacing: 0.16em; }
+  .body { flex: 1; display: flex; min-height: 0; }
+  .hairline { height: 1px; background: var(--line-light); margin: 2.6vmin 0 0; }
+  .eb { font-size: 1.7vmin; font-weight: 700; letter-spacing: 0.2em; color: var(--green-700); }
+  .h-hero { font-size: 11vmin; line-height: 1.12; font-weight: 600; letter-spacing: -0.03em; margin: 1.6vmin 0 0; }
+  .h-big { font-size: 7vmin; line-height: 1.2; font-weight: 600; letter-spacing: -0.03em; margin: 1.4vmin 0 0; }
+  .lead { font-size: 2.6vmin; color: var(--ink-muted); margin-top: 2vmin; line-height: 1.5; }
+
+  /* lobby */
+  .lobby { display: grid; grid-template-columns: 1.05fr 1fr; gap: 6vmin; width: 100%; align-items: center; }
+  .qr-box { display: flex; gap: 3.4vmin; align-items: center; margin-top: 5vmin; }
+  .qr { width: 23vmin; height: 23vmin; padding: 1.2vmin; border: 1px solid var(--ink); background: #fff; }
+  .qr svg { width: 100%; height: 100%; display: block; }
+  .qr-box .u { font-size: 2.2vmin; font-weight: 600; word-break: break-all; }
+  .qr-box .s { font-size: 1.8vmin; color: var(--ink-muted); margin-top: 1vmin; }
+  .stats { display: flex; gap: 5vmin; }
+  .stat .n { font-size: 9vmin; font-weight: 600; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .stat .l { font-size: 1.7vmin; color: var(--ink-muted); margin-top: 1vmin; letter-spacing: 0.06em; }
+  .feed { margin-top: 4vmin; border-top: 1px solid var(--ink); }
+  .feed .it { display: flex; align-items: baseline; gap: 2vmin; padding: 1.7vmin 0; border-bottom: 1px solid var(--line-light); font-size: 2.4vmin; animation: slide 0.6s cubic-bezier(.2,.8,.2,1) both; }
+  .feed .it .t { font-weight: 600; min-width: 0; }
+  .feed .it .a { color: var(--green-700); font-weight: 600; margin-left: auto; white-space: nowrap; }
+  @keyframes slide { from { opacity: 0; transform: translateX(-3vmin); background: var(--green-tint); } to { opacity: 1; transform: none; background: transparent; } }
+
+  /* reveal */
+  .center-full { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .rv { width: 100%; display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 6vmin; align-items: center; }
+  .rv .nm { font-size: 13vmin; font-weight: 600; letter-spacing: -0.04em; line-height: 1.05; margin-top: 1.6vmin; }
+  .rv .sfx { font-size: 4vmin; font-weight: 500; color: var(--ink-muted); margin-top: 1vmin; }
+  .rv .cnt { margin-top: 4vmin; font-size: 2.2vmin; font-weight: 700; letter-spacing: 0.08em; }
+  .rv .cnt b { color: var(--green-700); font-size: 4.6vmin; letter-spacing: -0.02em; margin-left: 1vmin; }
+  .chips { display: flex; flex-wrap: wrap; gap: 1.2vmin; }
+  .chip { border: 1px solid var(--green-700); color: var(--green-700); padding: 1.1vmin 2vmin; font-size: 2.5vmin; font-weight: 600; letter-spacing: -0.02em; background: #fff; animation: pop 0.55s cubic-bezier(.2,.9,.3,1.3) both; }
+  .chip.top { background: var(--green-700); color: #fff; }
+  .chip i { font-style: normal; font-weight: 700; margin-left: 0.8vmin; opacity: 0.85; }
+  .quote { margin-top: 4.5vmin; border-top: 1px solid var(--ink); padding-top: 3vmin; min-height: 18vmin; }
+  .quote .q { font-size: 3.2vmin; line-height: 1.5; font-weight: 500; letter-spacing: -0.02em; animation: fadein 0.6s ease both; }
+  .quote .by { font-size: 1.9vmin; color: var(--ink-muted); margin-top: 1.4vmin; animation: fadein 0.6s ease both; }
+  .quote .by b { color: var(--green-700); font-weight: 600; }
+  .quote .pg { font-size: 1.6vmin; color: var(--ink-disabled); margin-top: 1.6vmin; letter-spacing: 0.1em; }
+  .bottom { display: flex; justify-content: space-between; font-size: 1.5vmin; color: var(--ink-muted); }
+  .frame { position: fixed; inset: 2vmin; border: 1px solid var(--line-light); pointer-events: none; }
+  .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  .confetti i { position: absolute; top: -4vmin; width: 1.2vmin; height: 2.2vmin; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+</style>
+</head>
+<body>
+<div class="frame"></div>
+<div class="stage">
+  <div class="top"><span>TEACHER AWARDS 2026</span><span class="ph" id="ph"></span></div>
+  <div class="hairline"></div>
+  <div class="body" id="body"></div>
+  <div class="bottom"><span>2026 초등부 교사 어워즈 · 참, 고마웠상</span><span id="hint"></span></div>
+</div>
+<div class="confetti" id="confetti"></div>
+<script src="/js/vendor/qrcode.js"></script>
+<script type="module" src="/js/screen.js"></script>
+</body>
+</html>
