@@ -112,6 +112,12 @@
   .quote .by b { color: var(--gold); }
   .quote .pg { font-family: var(--latin); font-size: 1.4vmin; letter-spacing: .3em; color: rgba(230,189,106,.6); margin-top: 1.2vmin; }
   @keyframes qIn { from { opacity: 0; transform: translateY(1vmin); } to { opacity: 1; transform: none; } }
+  .snd { position: fixed; left: 3vmin; bottom: 2vmin; z-index: 5; font-family: var(--sans); font-size: 1.4vmin; color: rgba(247,233,204,.6);
+    background: rgba(20,4,4,.45); border: 1px solid rgba(230,189,106,.35); padding: .7vmin 1.4vmin; cursor: pointer; }
+  .snd:hover { color: var(--gold); border-color: var(--gold); }
+  .snd-gate { position: fixed; left: 50%; top: 9vh; transform: translateX(-50%); z-index: 6; font-family: var(--serif); font-size: 2vmin; color: #2a0707;
+    background: linear-gradient(180deg, #f3d48b, #c8963c); border: 0; padding: 1.2vmin 2.6vmin; box-shadow: 0 0 3vmin rgba(255,200,100,.5); cursor: pointer; animation: gatePulse 2s ease-in-out infinite; }
+  @keyframes gatePulse { 50% { box-shadow: 0 0 5vmin rgba(255,200,100,.8); } }
   /* Netlify 무료 요금제 배지: 작고 흐리게 (마우스를 올리면 원래대로) */
   #nl-badge-frame { transform: scale(0.55) !important; transform-origin: 100% 100% !important; opacity: 0.35 !important; transition: opacity .3s, transform .3s; }
   #nl-badge-frame:hover { transform: scale(1) !important; opacity: 1 !important; }

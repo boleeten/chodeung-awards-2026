@@ -1,5 +1,6 @@
 import { AWARDS, EVENT_TITLE, EVENT_SUBTITLE } from "./awards.js";
 import { api, el } from "./api.js";
+import { sound } from "./sound.js";
 
 const pin = new URLSearchParams(location.search).get("pin") || "";
 const $body = document.getElementById("body");
@@ -279,7 +280,7 @@ function render() {
   const { config, gifts } = state;
   const ph = config.phase;
   $ph.textContent = { setup: "READY", open: "NOW AWARDING", closed: "CLOSED", reveal: "CEREMONY", finished: "THANK YOU" }[ph] || "";
-  $hint.textContent = pin ? "← → 진행 · F 전체화면" : "F 전체화면";
+  $hint.textContent = pin ? "← → 진행 · F 전체화면 · M 소리" : "F 전체화면 · M 소리";
 
   let key = ph;
   if (ph === "setup") key += `:${config.updatedAt}`;
@@ -292,6 +293,7 @@ function render() {
   if (sameOpen) {
     updateOpen();
     if (gifts.length > lastCount && lastCount >= 0) {
+      sound.ding();
       const r = document.getElementById("nGift")?.getBoundingClientRect();
       if (r) sparkleAt(r.left + r.width / 2, r.top + r.height / 2, 30);
     }
@@ -301,16 +303,16 @@ function render() {
 
   clearInterval(quoteTimer);
   let nodes;
-  if (ph === "setup") nodes = vSetup();
-  else if (ph === "open") nodes = vOpen();
-  else if (ph === "closed") nodes = vClosed();
-  else if (ph === "finished") nodes = vEnding(true);
+  if (ph === "setup") { nodes = vSetup(); sound.setScene("setup"); }
+  else if (ph === "open") { nodes = vOpen(); sound.setScene("open"); }
+  else if (ph === "closed") { nodes = vClosed(); sound.setScene("closed"); }
+  else if (ph === "finished") { nodes = vEnding(true); sound.setScene("ending"); }
   else {
     const i = config.revealIndex;
     const order = config.revealOrder;
-    if (i < 0) nodes = vIntro();
-    else if (i >= order.length) nodes = vEnding(false);
-    else nodes = vTeacher(order[i]);
+    if (i < 0) { nodes = vIntro(); sound.setScene("intro"); }
+    else if (i >= order.length) { nodes = vEnding(false); sound.setScene("ending"); }
+    else { nodes = vTeacher(order[i]); sound.setScene("teacher"); sound.reveal(); }
   }
   $body.replaceChildren(...nodes.filter(Boolean));
 
@@ -335,7 +337,23 @@ async function step(delta) {
   } catch {}
 }
 
+/* ---------- sound toggle ---------- */
+const $snd = el("button", { class: "snd", type: "button", "aria-label": "소리 켜기/끄기" });
+const $gate = el("button", { class: "snd-gate", type: "button" }, "🔊  화면을 한 번 클릭하면 음악과 효과음이 켜져요");
+document.body.append($snd, $gate);
+function paintSnd() {
+  $snd.textContent = sound.enabled ? "🔊 소리 켬" : "🔇 소리 끔";
+  $gate.hidden = sound.ready || !sound.enabled;
+}
+sound.onChange(paintSnd);
+paintSnd();
+$snd.addEventListener("click", (e) => { e.stopPropagation(); sound.toggle(); });
+const unlockOnce = () => { if (sound.enabled && !sound.ready) sound.unlock().then(paintSnd); };
+addEventListener("pointerdown", unlockOnce);
+addEventListener("keydown", (e) => { if (e.key !== "m" && e.key !== "M") unlockOnce(); });
+
 document.addEventListener("keydown", (e) => {
+  if (e.key === "m" || e.key === "M") { sound.toggle(); return; }
   if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); step(1); }
   if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); step(-1); }
   if (e.key === "f" || e.key === "F") {
