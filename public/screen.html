@@ -109,6 +109,9 @@
   .quote .by b { color: var(--gold); }
   .quote .pg { font-family: var(--latin); font-size: 1.4vmin; letter-spacing: .3em; color: rgba(230,189,106,.6); margin-top: 1.2vmin; }
   @keyframes qIn { from { opacity: 0; transform: translateY(1vmin); } to { opacity: 1; transform: none; } }
+  /* Netlify 무료 요금제 배지: 작고 흐리게 (마우스를 올리면 원래대로) */
+  #nl-badge-frame { transform: scale(0.55) !important; transform-origin: 100% 100% !important; opacity: 0.35 !important; transition: opacity .3s, transform .3s; }
+  #nl-badge-frame:hover { transform: scale(1) !important; opacity: 1 !important; }
 </style>
 </head>
 <body>
