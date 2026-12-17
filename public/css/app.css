@@ -182,3 +182,11 @@ textarea.msg:focus { border-color: var(--ink); }
 @keyframes pop { from { transform: scale(0.85); opacity: 0; } to { transform: none; opacity: 1; } }
 .fade-in { animation: fadein 0.35s ease both; }
 @keyframes fadein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Netlify 무료 요금제 배지: 휴대폰에서 버튼을 가리지 않게 작고 흐리게, 터치는 통과 */
+#nl-badge-frame {
+  transform: scale(0.45) !important;
+  transform-origin: 100% 100% !important;
+  opacity: 0.3 !important;
+  pointer-events: none !important;
+}
