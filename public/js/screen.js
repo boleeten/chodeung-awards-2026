@@ -163,8 +163,8 @@ function vSetup() {
   setBg(BG.setup); setFx("setup"); $beams.classList.remove("on");
   const qr = el("div", { class: "qr", style: "width:26vmin;height:26vmin" }); qr.innerHTML = qrSvg(joinUrl);
   return [
-    pos(el("div", { class: "eb", text: EVENT_TITLE }), "margin-top:14vh"),
-    pos(el("div", { class: "title t-l", text: EVENT_SUBTITLE }), "margin-top:1.6vmin"),
+    pos(el("div", { class: "eb", text: "당신의 섬김이 작품입니다" }), "margin-top:14vh"),
+    pos(el("div", { class: "title t-l", text: "별의별 시상식" }), "margin-top:1.6vmin"),
     pos(el("div", { class: "qr-card" }, qr,
       el("div", { class: "qr-cap", text: "휴대폰 카메라로 QR을 찍어 입장해 주세요" }),
       el("div", { class: "qr-url", text: shortUrl })), "margin-top:4vmin"),
