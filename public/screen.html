@@ -112,7 +112,9 @@
   .quote .by b { color: var(--gold); }
   .quote .pg { font-family: var(--latin); font-size: 1.4vmin; letter-spacing: .3em; color: rgba(230,189,106,.6); margin-top: 1.2vmin; }
   @keyframes qIn { from { opacity: 0; transform: translateY(1vmin); } to { opacity: 1; transform: none; } }
-  .snd { position: fixed; left: 3vmin; bottom: 2vmin; z-index: 5; font-family: var(--sans); font-size: 1.4vmin; color: rgba(247,233,204,.6);
+  .yt { position: fixed; left: 2vmin; bottom: 2vmin; z-index: 5; width: 200px; height: 113px; border: 1px solid rgba(230,189,106,.45); background: #000; opacity: .9; }
+  .yt iframe { display: block; width: 200px; height: 113px; }
+  .snd { position: fixed; left: calc(2vmin + 212px); bottom: 2vmin; z-index: 5; font-family: var(--sans); font-size: 1.4vmin; color: rgba(247,233,204,.6);
     background: rgba(20,4,4,.45); border: 1px solid rgba(230,189,106,.35); padding: .7vmin 1.4vmin; cursor: pointer; }
   .snd:hover { color: var(--gold); border-color: var(--gold); }
   .snd-gate { position: fixed; left: 50%; top: 9vh; transform: translateX(-50%); z-index: 6; font-family: var(--serif); font-size: 2vmin; color: #2a0707;

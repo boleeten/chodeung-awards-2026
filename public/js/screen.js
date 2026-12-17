@@ -303,16 +303,16 @@ function render() {
 
   clearInterval(quoteTimer);
   let nodes;
-  if (ph === "setup") { nodes = vSetup(); sound.setScene("setup"); }
-  else if (ph === "open") { nodes = vOpen(); sound.setScene("open"); }
-  else if (ph === "closed") { nodes = vClosed(); sound.setScene("closed"); }
-  else if (ph === "finished") { nodes = vEnding(true); sound.setScene("ending"); }
+  if (ph === "setup") { nodes = vSetup(); sound.setScene("setup"); ytScene_("setup"); }
+  else if (ph === "open") { nodes = vOpen(); sound.setScene("open"); ytScene_("open"); }
+  else if (ph === "closed") { nodes = vClosed(); sound.setScene("closed"); ytScene_("closed"); }
+  else if (ph === "finished") { nodes = vEnding(true); sound.setScene("ending"); ytScene_("ending"); }
   else {
     const i = config.revealIndex;
     const order = config.revealOrder;
-    if (i < 0) { nodes = vIntro(); sound.setScene("intro"); }
-    else if (i >= order.length) { nodes = vEnding(false); sound.setScene("ending"); }
-    else { nodes = vTeacher(order[i]); sound.setScene("teacher"); sound.reveal(); }
+    if (i < 0) { nodes = vIntro(); sound.setScene("intro"); ytScene_("intro"); ytDuck(4500); }
+    else if (i >= order.length) { nodes = vEnding(false); sound.setScene("ending"); ytScene_("ending"); }
+    else { nodes = vTeacher(order[i]); sound.setScene("teacher"); sound.reveal(); ytScene_("teacher"); ytDuck(7500); }
   }
   $body.replaceChildren(...nodes.filter(Boolean));
 
@@ -337,6 +337,39 @@ async function step(delta) {
   } catch {}
 }
 
+/* ---------- YouTube background music ---------- */
+// 배경음악: CCM 피아노 연주 모음집 (Christian BGM 크리스챤 BGM)
+const YT_ID = "Abtso3fd1bs";
+const YT_VOL = { setup: 55, open: 60, closed: 45, intro: 35, teacher: 30, ending: 55 };
+let yt = null, ytReady = false, ytScene = "setup", duckUntil = 0;
+const $yt = el("div", { class: "yt", title: "배경음악" }, el("div", { id: "ytPlayer" }));
+document.body.append($yt);
+window.onYouTubeIframeAPIReady = () => {
+  yt = new window.YT.Player("ytPlayer", {
+    width: 200, height: 113, videoId: YT_ID,
+    playerVars: { autoplay: 0, controls: 1, loop: 1, playlist: YT_ID, rel: 0, playsinline: 1, modestbranding: 1 },
+    events: {
+      onReady: () => { ytReady = true; sound.useExternalMusic(true); ytApply(); },
+      onError: () => { ytReady = false; sound.useExternalMusic(false); $yt.hidden = true; },
+    },
+  });
+};
+{ const sc = document.createElement("script"); sc.src = "https://www.youtube.com/iframe_api"; sc.onerror = () => { $yt.hidden = true; }; document.head.append(sc); }
+function ytApply() {
+  if (!ytReady) return;
+  const want = sound.enabled && sound.ready;
+  const vol = Date.now() < duckUntil ? 12 : (YT_VOL[ytScene] ?? 50);
+  try {
+    yt.setVolume(vol);
+    const st = yt.getPlayerState();
+    if (want && st !== 1 && st !== 3) yt.playVideo();
+    if (!want && st === 1) yt.pauseVideo();
+  } catch {}
+}
+function ytScene_(name) { ytScene = name; ytApply(); }
+function ytDuck(ms) { duckUntil = Date.now() + ms; ytApply(); setTimeout(ytApply, ms + 50); }
+setInterval(ytApply, 3000);
+
 /* ---------- sound toggle ---------- */
 const $snd = el("button", { class: "snd", type: "button", "aria-label": "소리 켜기/끄기" });
 const $gate = el("button", { class: "snd-gate", type: "button" }, "🔊  화면을 한 번 클릭하면 음악과 효과음이 켜져요");
@@ -345,10 +378,10 @@ function paintSnd() {
   $snd.textContent = sound.enabled ? "🔊 소리 켬" : "🔇 소리 끔";
   $gate.hidden = sound.ready || !sound.enabled;
 }
-sound.onChange(paintSnd);
+sound.onChange(() => { paintSnd(); ytApply(); });
 paintSnd();
 $snd.addEventListener("click", (e) => { e.stopPropagation(); sound.toggle(); });
-const unlockOnce = () => { if (sound.enabled && !sound.ready) sound.unlock().then(paintSnd); };
+const unlockOnce = () => { if (sound.enabled && !sound.ready) sound.unlock().then(() => { paintSnd(); ytApply(); }); else ytApply(); };
 addEventListener("pointerdown", unlockOnce);
 addEventListener("keydown", (e) => { if (e.key !== "m" && e.key !== "M") unlockOnce(); });
 

@@ -32,7 +32,7 @@ class Sound {
     comp.threshold.value = -14; comp.ratio.value = 4;
     this.master.connect(comp).connect(ctx.destination);
 
-    this.music = ctx.createGain(); this.music.gain.value = 1.1; this.music.connect(this.master);
+    this.music = ctx.createGain(); this.music.gain.value = this.external ? 0 : 1.1; this.music.connect(this.master);
     this.sfx = ctx.createGain(); this.sfx.gain.value = 0.95; this.sfx.connect(this.master);
 
     // 공간감: 노이즈로 만든 잔향
@@ -67,6 +67,12 @@ class Sound {
     if (this.ctx) this.master.gain.setTargetAtTime(this.enabled ? 0.9 : 0, this.ctx.currentTime, 0.15);
     if (this.enabled) this.unlock();
     this.emit();
+  }
+
+  // 유튜브 등 외부 배경음악을 쓰는 동안에는 합성 배경음악을 끈다 (효과음은 그대로)
+  useExternalMusic(on) {
+    this.external = on;
+    if (this.ctx) this.music.gain.setTargetAtTime(on ? 0 : 1.1, this.ctx.currentTime, 0.3);
   }
 
   onChange(fn) { this.listeners.add(fn); }
