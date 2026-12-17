@@ -210,7 +210,7 @@ function vIntro() {
   return [
     el("div", { style: "position:absolute;left:0;right:0;bottom:8vh" },
       el("div", { class: "eb", text: "AWARDS CEREMONY" }),
-      el("div", { class: "title t-xl", style: "margin-top:1vmin", text: EVENT_SUBTITLE }),
+      el("div", { class: "title", style: "margin-top:1.2vmin;font-size:7.6vmin;line-height:1.25" }, "섬김이 빛나는 밤,", el("br"), "이제 발표합니다"),
       el("div", { class: "sub", text: `${state.config.teachers.length}분의 선생님께 ${state.gifts.length}개의 상이 도착했어요` })),
   ];
 }
