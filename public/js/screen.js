@@ -5,108 +5,253 @@ const pin = new URLSearchParams(location.search).get("pin") || "";
 const $body = document.getElementById("body");
 const $ph = document.getElementById("ph");
 const $hint = document.getElementById("hint");
-const $confetti = document.getElementById("confetti");
+const $beams = document.getElementById("beams");
+const bgs = [document.getElementById("bgA"), document.getElementById("bgB")];
+let bgIdx = 0;
+let bgCur = "";
 
 let state = null;
 let lastKey = "";
-let seenFeed = new Set();
+let lastCount = -1;
+const seenFeed = new Set();
 let quoteTimer = null;
+
+const BG = {
+  setup: "/img/stage-closed.jpg",
+  open: "/img/stage-open-text.jpg",
+  closed: "/img/stage-closed-text.jpg",
+  intro: "/img/stage-trophy.jpg",
+  teacher: "/img/stage-open-smoke.jpg",
+  ending: "/img/stage-closed.jpg",
+};
+// preload
+Object.values(BG).forEach((u) => { const i = new Image(); i.src = u; });
 
 const nameOf = (id) => (state.config.teachers.find((t) => t.id === id) || {}).name || "";
 const joinUrl = location.origin + "/";
+const shortUrl = joinUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");
 
-function qrNode(url, size = 4) {
-  const box = el("div", { class: "qr" });
+function setBg(url) {
+  if (url === bgCur) return;
+  bgCur = url;
+  const next = bgs[1 - bgIdx];
+  next.style.backgroundImage = `url("${url}")`;
+  next.classList.add("on");
+  bgs[bgIdx].classList.remove("on");
+  bgIdx = 1 - bgIdx;
+}
+
+function qrSvg(url) {
   try {
     const q = window.qrcode(0, "M");
     q.addData(url);
     q.make();
-    box.innerHTML = q.createSvgTag({ cellSize: size, margin: 0, scalable: true });
-  } catch { box.textContent = url; }
-  return box;
+    return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  } catch { return ""; }
 }
 
-function confetti() {
-  const colors = ["#1c6655", "#ccdcca", "#018275", "#ff5a5f", "#2d2d2d"];
-  $confetti.replaceChildren();
-  for (let i = 0; i < 70; i++) {
-    const c = el("i");
-    c.style.left = Math.random() * 100 + "vw";
-    c.style.background = colors[i % colors.length];
-    c.style.animationDuration = 2.4 + Math.random() * 2.2 + "s";
-    c.style.animationDelay = Math.random() * 0.8 + "s";
-    c.style.transform = `rotate(${Math.random() * 360}deg)`;
-    $confetti.append(c);
-  }
-  setTimeout(() => $confetti.replaceChildren(), 5500);
+/* ---------- particle effects ---------- */
+
+const cv = document.getElementById("fx");
+const ctx = cv.getContext("2d");
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 }
+addEventListener("resize", resize);
+resize();
+
+const GOLDS = ["#ffe6a8", "#f3cf7a", "#e6b24f", "#fff4d6", "#d89a3a"];
+let parts = [];
+let fxMode = "";
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+function twinkle(strength = 1) {
+  return { t: "tw", x: rnd(0, W), y: rnd(0, H * 0.85), r: rnd(0.6, 2.2) * strength, ph: rnd(0, 6.28), sp: rnd(0.6, 1.8), vy: rnd(-0.05, 0.12), c: GOLDS[(Math.random() * GOLDS.length) | 0] };
+}
+function flake(fromTop = false) {
+  return { t: "fl", x: rnd(0, W), y: fromTop ? rnd(-H * 0.2, 0) : rnd(-H, H), w: rnd(4, 9), h: rnd(2, 5), a: rnd(0, 6.28), va: rnd(-0.06, 0.06), vy: rnd(0.4, 1.1), vx: rnd(-0.3, 0.3), sw: rnd(0, 6.28), c: GOLDS[(Math.random() * GOLDS.length) | 0] };
+}
+function ember() {
+  return { t: "em", x: rnd(W * 0.1, W * 0.9), y: rnd(H * 0.6, H * 1.05), r: rnd(0.8, 2.4), vy: rnd(-0.25, -0.7), vx: rnd(-0.15, 0.15), life: rnd(0.4, 1), c: GOLDS[(Math.random() * GOLDS.length) | 0] };
+}
+
+function setFx(mode) {
+  if (mode === fxMode) return;
+  fxMode = mode;
+  const conf = {
+    setup: { tw: 45, fl: 0, em: 10, s: 0.9 },
+    open: { tw: 110, fl: 55, em: 0, s: 1.2 },
+    closed: { tw: 22, fl: 0, em: 14, s: 0.7 },
+    intro: { tw: 60, fl: 0, em: 40, s: 1 },
+    teacher: { tw: 60, fl: 18, em: 18, s: 1 },
+    ending: { tw: 120, fl: 10, em: 20, s: 1 },
+  }[mode] || { tw: 40, fl: 0, em: 0, s: 1 };
+  const keep = parts.filter((p) => p.t === "cf");
+  parts = keep;
+  for (let i = 0; i < conf.tw; i++) parts.push(twinkle(conf.s));
+  for (let i = 0; i < conf.fl; i++) parts.push(flake());
+  for (let i = 0; i < conf.em; i++) parts.push(ember());
+}
+
+function burst(n = 160) {
+  for (let i = 0; i < n; i++) {
+    const side = i % 2 ? 1 : -1;
+    parts.push({ t: "cf", x: W / 2 + side * rnd(W * 0.05, W * 0.38), y: rnd(-40, -5), w: rnd(6, 13), h: rnd(3, 7), a: rnd(0, 6.28), va: rnd(-0.2, 0.2),
+      vx: rnd(-1.2, 1.2), vy: rnd(1.5, 4.5), sw: rnd(0, 6.28), c: GOLDS[(Math.random() * GOLDS.length) | 0], life: 1 });
+  }
+}
+function sparkleAt(x, y, n = 26) {
+  for (let i = 0; i < n; i++) {
+    const ang = rnd(0, 6.28), sp = rnd(1, 4);
+    parts.push({ t: "cf", x, y, w: rnd(3, 6), h: rnd(3, 6), a: 0, va: rnd(-0.3, 0.3), vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 1.5, sw: 0, c: GOLDS[(Math.random() * GOLDS.length) | 0], life: 1, fade: 0.02 });
+  }
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(3, (now - last) / 16.7);
+  last = now;
+  ctx.clearRect(0, 0, W, H);
+  ctx.globalCompositeOperation = "lighter";
+  const tsec = now / 1000;
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i];
+    if (p.t === "tw") {
+      p.y += p.vy * dt;
+      if (p.y > H) p.y = 0;
+      const a = 0.25 + 0.75 * Math.pow(Math.max(0, Math.sin(tsec * p.sp + p.ph)), 3);
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 5);
+      g.addColorStop(0, p.c); g.addColorStop(1, "rgba(255,200,100,0)");
+      ctx.globalAlpha = a; ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 5, 0, 6.29); ctx.fill();
+      if (a > 0.85 && p.r > 1.4) { // cross glint
+        ctx.globalAlpha = (a - 0.85) * 5; ctx.fillStyle = "#fff6dc";
+        ctx.fillRect(p.x - p.r * 6, p.y - 0.5, p.r * 12, 1); ctx.fillRect(p.x - 0.5, p.y - p.r * 6, 1, p.r * 12);
+      }
+    } else if (p.t === "em") {
+      p.x += p.vx * dt; p.y += p.vy * dt; p.life -= 0.0025 * dt;
+      if (p.life <= 0 || p.y < H * 0.15) Object.assign(p, ember(), { life: 1 });
+      ctx.globalAlpha = Math.max(0, p.life) * 0.8; ctx.fillStyle = p.c;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.29); ctx.fill();
+    } else { // fl, cf
+      p.sw += 0.05 * dt; p.a += p.va * dt;
+      p.x += (p.vx + Math.sin(p.sw) * 0.6) * dt; p.y += p.vy * dt;
+      if (p.t === "cf") { p.vy += 0.03 * dt; p.vx *= 0.995; if (p.fade) p.life -= p.fade * dt; }
+      if (p.y > H + 20 || (p.life !== undefined && p.life <= 0)) {
+        if (p.t === "fl") Object.assign(p, flake(true)); else { parts.splice(i, 1); continue; }
+      }
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a);
+      ctx.globalAlpha = (p.t === "fl" ? 0.75 : 0.95) * (p.life ?? 1) * (0.55 + 0.45 * Math.abs(Math.cos(p.a * 2)));
+      ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.sw)) + 1);
+      ctx.restore();
+    }
+  }
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
 
 /* ---------- views ---------- */
 
-function lobby() {
+function pos(node, css) { node.setAttribute("style", css); return node; }
+
+function vSetup() {
+  setBg(BG.setup); setFx("setup"); $beams.classList.remove("on");
+  const qr = el("div", { class: "qr", style: "width:26vmin;height:26vmin" }); qr.innerHTML = qrSvg(joinUrl);
+  return [
+    pos(el("div", { class: "eb", text: EVENT_TITLE }), "margin-top:14vh"),
+    pos(el("div", { class: "title t-l", text: EVENT_SUBTITLE }), "margin-top:1.6vmin"),
+    pos(el("div", { class: "qr-card" }, qr,
+      el("div", { class: "qr-cap", text: "휴대폰 카메라로 QR을 찍어 입장해 주세요" }),
+      el("div", { class: "qr-url", text: shortUrl })), "margin-top:4vmin"),
+    pos(el("div", { class: "sub", text: "잠시 후 막이 오릅니다" }), "margin-top:3vmin"),
+  ];
+}
+
+function vOpen() {
+  setBg(BG.open); setFx("open"); $beams.classList.remove("on");
   const { config, gifts } = state;
-  const open = config.phase === "open";
   const givers = new Set(gifts.map((g) => g.g).filter(Boolean)).size;
-  const receivers = new Set(gifts.map((g) => g.r)).size;
-  const recent = [...gifts].sort((a, b) => b.ts - a.ts).slice(0, 7);
-
-  const left = el("div", {},
-    el("div", { class: "eb", text: EVENT_TITLE }),
-    el("h1", { class: "h-hero", text: EVENT_SUBTITLE }),
-    el("p", { class: "lead", text: open ? "올 한 해 고마웠던 선생님께 상을 드려 주세요." : "잠시 후 시상이 시작됩니다." }),
-    el("div", { class: "qr-box" },
-      qrNode(joinUrl),
-      el("div", {},
-        el("div", { class: "s", text: "휴대폰 카메라로 QR을 찍고 입장" }),
-        el("div", { class: "u", style: "margin-top:1vmin", text: joinUrl.replace(/^https?:\/\//, "").replace(/\/$/, "") }),
-        el("div", { class: "s", text: "내 이름 선택 → 정해진 선생님께 상 주기" }))),
-  );
-
-  const right = el("div", {},
-    el("div", { class: "stats" },
-      el("div", { class: "stat" }, el("div", { class: "n", id: "nGifts", text: String(gifts.length) }), el("div", { class: "l", text: "보낸 상" })),
-      config.showGiver ? el("div", { class: "stat" }, el("div", { class: "n", text: `${givers}` }), el("div", { class: "l", text: `참여 / ${config.teachers.length}명` })) : null,
-      el("div", { class: "stat" }, el("div", { class: "n", text: `${receivers}` }), el("div", { class: "l", text: "상 받은 선생님" }))),
-    el("div", { class: "feed" },
-      recent.length ? recent.map((g) => {
-        const key = `${g.g || ""}:${g.r}:${g.ts}`;
-        const it = el("div", { class: "it" },
-          el("span", { class: "t", text: `${nameOf(g.r)} 선생님` }),
-          el("span", { class: "a", text: AWARDS[g.a]?.name || "" }));
-        if (seenFeed.has(key)) it.style.animation = "none";
-        seenFeed.add(key);
-        return it;
-      }) : el("div", { class: "it", style: "color:var(--ink-muted);animation:none", text: open ? "첫 번째 상을 기다리고 있어요…" : "시작을 기다리는 중" })),
-  );
-  return el("div", { class: "lobby" }, left, right);
+  const recent = [...gifts].sort((a, b) => b.ts - a.ts).slice(0, 3);
+  const qr = el("div", { class: "qr-mini" }); qr.innerHTML = qrSvg(joinUrl);
+  const nGift = el("div", { class: "n", id: "nGift", text: String(gifts.length) });
+  const feed = buildFeed(recent);
+  return [
+    pos(el("div", { class: "title t-m", text: EVENT_SUBTITLE }), "margin-top:12vh;font-size:4.6vmin"),
+    el("div", { class: "panel" },
+      el("div", { style: "display:flex;flex-direction:column;align-items:center;gap:.8vmin" }, qr,
+        el("div", { style: "font-family:var(--sans);font-size:1.4vmin;color:var(--gold)", text: shortUrl })),
+      el("div", { class: "vr" }),
+      el("div", { class: "stat" }, nGift, el("div", { class: "l", text: "전해진 상" })),
+      config.showGiver ? el("div", { class: "stat" }, el("div", { class: "n", id: "nGiver", text: `${givers}` }), el("div", { class: "l", text: `참여 / ${config.teachers.length}명` })) : null,
+      el("div", { class: "vr" }),
+      feed),
+  ];
 }
 
-function closed() {
-  return el("div", { class: "center-full" },
-    el("div", { class: "eb", text: "CLOSED" }),
-    el("h1", { class: "h-big", text: "시상이 마감되었습니다" }),
-    el("p", { class: "lead", text: `모두 ${state.gifts.length}개의 상이 전해졌어요. 잠시 후 시상식이 시작됩니다.` }));
+function buildFeed(recent) {
+  return el("div", { class: "feed", id: "feed" },
+    recent.length ? recent.map((g, i) => {
+      const key = `${g.g || ""}:${g.r}:${g.ts}`;
+      const it = el("div", { class: "it" + (seenFeed.has(key) ? "" : " new") + (i > 0 ? " old" : "") },
+        `${nameOf(g.r)} 선생님 · `, el("b", { text: AWARDS[g.a]?.name || "" }));
+      seenFeed.add(key);
+      return it;
+    }) : el("div", { class: "empty", text: "첫 번째 상을 기다리고 있어요…" }));
 }
 
-function intro() {
-  return el("div", { class: "center-full" },
-    el("div", { class: "eb", text: "AWARDS CEREMONY" }),
-    el("h1", { class: "h-hero", text: EVENT_SUBTITLE }),
-    el("p", { class: "lead", text: `${EVENT_TITLE} · ${state.config.teachers.length}분의 선생님께 ${state.gifts.length}개의 상이 도착했어요.` }));
+function updateOpen() {
+  const { gifts } = state;
+  const recent = [...gifts].sort((a, b) => b.ts - a.ts).slice(0, 3);
+  const f = document.getElementById("feed");
+  if (f) f.replaceWith(buildFeed(recent));
+  const n = document.getElementById("nGift");
+  if (n) { n.textContent = String(gifts.length); n.classList.remove("pulse"); void n.offsetWidth; n.classList.add("pulse"); }
+  const g = document.getElementById("nGiver");
+  if (g) g.textContent = String(new Set(gifts.map((x) => x.g).filter(Boolean)).size);
 }
 
-function ending(withQr) {
-  return el("div", { class: "center-full" },
-    el("div", { class: "eb", text: "THANK YOU" }),
-    el("h1", { class: "h-big", text: "모든 선생님, 참 고마웠습니다" }),
-    el("p", { class: "lead", text: "내년에도 함께하겠상!" }),
-    withQr ? el("div", { class: "qr-box", style: "margin-top:5vmin" }, qrNode(joinUrl),
-      el("div", { style: "text-align:left" },
-        el("div", { class: "s", text: "QR로 입장하면" }),
-        el("div", { class: "u", text: "내 상장을 볼 수 있어요" }))) : null);
+function vClosed() {
+  setBg(BG.closed); setFx("closed"); $beams.classList.remove("on");
+  return [
+    pos(el("div", { class: "sub", text: `모두 ${state.gifts.length}개의 상이 전해졌어요` }), "position:absolute;top:62vh;left:0;right:0;font-size:3.2vmin;color:var(--cream)"),
+    pos(el("div", { class: "eb", text: "THE CEREMONY BEGINS SOON" }), "position:absolute;top:70vh;left:0;right:0"),
+  ];
 }
 
-function teacherView(id) {
+function vIntro() {
+  setBg(BG.intro); setFx("intro"); $beams.classList.remove("on");
+  return [
+    el("div", { style: "position:absolute;left:0;right:0;bottom:8vh" },
+      el("div", { class: "eb", text: "AWARDS CEREMONY" }),
+      el("div", { class: "title t-xl", style: "margin-top:1vmin", text: EVENT_SUBTITLE }),
+      el("div", { class: "sub", text: `${state.config.teachers.length}분의 선생님께 ${state.gifts.length}개의 상이 도착했어요` })),
+  ];
+}
+
+function vEnding(withQr) {
+  setBg(BG.ending); setFx("ending"); $beams.classList.remove("on");
+  const nodes = [
+    pos(el("div", { class: "eb", text: "THANK YOU" }), `margin-top:${withQr ? 12 : 30}vh`),
+    pos(el("div", { class: "title t-l", text: "모든 선생님, 참 고마웠습니다" }), "margin-top:1.6vmin"),
+    el("div", { class: "gold-rule" }),
+    pos(el("div", { class: "sub", text: "내년에도 함께하겠상!" }), "margin-top:0"),
+  ];
+  if (withQr) {
+    const qr = el("div", { class: "qr", style: "width:22vmin;height:22vmin" }); qr.innerHTML = qrSvg(joinUrl);
+    nodes.push(pos(el("div", { class: "qr-card" }, qr,
+      el("div", { class: "qr-cap", text: "QR로 들어와 내 상장을 받아 가세요" }),
+      el("div", { class: "qr-url", text: shortUrl })), "margin-top:3.6vmin"));
+  }
+  return nodes;
+}
+
+function vTeacher(id) {
+  setBg(BG.teacher); setFx("teacher"); $beams.classList.add("on");
   const mine = state.gifts.filter((g) => g.r === id);
   const counts = new Map();
   for (const g of mine) counts.set(g.a, (counts.get(g.a) || 0) + 1);
@@ -122,27 +267,26 @@ function teacherView(id) {
     quote.replaceChildren(
       el("div", { class: "q", text: `“${g.m}”` }),
       el("div", { class: "by" }, el("b", { text: AWARDS[g.a]?.name || "" }), g.g ? ` · ${nameOf(g.g)} 선생님이` : ""),
-      el("div", { class: "pg", text: `${(qi % msgs.length) + 1} / ${msgs.length}` }));
+      msgs.length > 1 ? el("div", { class: "pg", text: `${(qi % msgs.length) + 1} / ${msgs.length}` }) : null);
     qi++;
   };
   showQuote();
-  clearInterval(quoteTimer);
-  if (msgs.length > 1) quoteTimer = setInterval(showQuote, 6500);
+  if (msgs.length > 1) quoteTimer = setInterval(showQuote, 7000);
 
-  return el("div", { class: "rv" },
-    el("div", {},
-      el("div", { class: "eb", text: "CONGRATULATIONS" }),
-      el("div", { class: "nm", text: nameOf(id) }),
-      el("div", { class: "sfx", text: "선생님" }),
-      el("div", { class: "cnt" }, "받은 상", el("b", { text: `${mine.length}개` }))),
-    el("div", {},
-      el("div", { class: "chips" }, ranked.map(([a, n], i) => {
-        const c = el("span", { class: "chip" + (n === top && top > 1 ? " top" : "") }, AWARDS[a]?.name || "", n > 1 ? el("i", { text: `×${n}` }) : null);
-        c.style.animationDelay = `${0.25 + i * 0.12}s`;
-        return c;
-      })),
-      quote),
-  );
+  setTimeout(() => burst(180), 500);
+
+  return [
+    pos(el("div", { class: "eb", text: "CONGRATULATIONS" }), "margin-top:12vh"),
+    pos(el("div", { class: "name", text: nameOf(id) }), "margin-top:1.4vmin"),
+    el("div", { class: "sfx", text: "선생님" }),
+    el("div", { class: "count" }, "받은 상", el("b", { text: String(mine.length) }), "개"),
+    el("div", { class: "chips" }, ranked.map(([a, n], i) => {
+      const c = el("span", { class: "chip" + (n === top && top > 1 ? " best" : "") }, AWARDS[a]?.name || "", n > 1 ? el("i", { text: `×${n}` }) : null);
+      c.style.animationDelay = `${1.1 + i * 0.18}s`;
+      return c;
+    })),
+    quote,
+  ];
 }
 
 /* ---------- render loop ---------- */
@@ -150,34 +294,43 @@ function teacherView(id) {
 function render() {
   const { config, gifts } = state;
   const ph = config.phase;
-  $ph.textContent = { setup: "READY", open: "LIVE", closed: "CLOSED", reveal: "CEREMONY", finished: "THANK YOU" }[ph] || "";
+  $ph.textContent = { setup: "READY", open: "NOW AWARDING", closed: "CLOSED", reveal: "CEREMONY", finished: "THANK YOU" }[ph] || "";
   $hint.textContent = pin ? "← → 진행 · F 전체화면" : "F 전체화면";
 
   let key = ph;
-  if (ph === "setup" || ph === "open") key += `:${gifts.length}:${config.updatedAt}`;
+  if (ph === "setup") key += `:${config.updatedAt}`;
+  if (ph === "open") key += `:${gifts.length}:${config.updatedAt}`;
   if (ph === "closed") key += `:${gifts.length}`;
   if (ph === "reveal") key += `:${config.revealIndex}:${config.revealOrder.join(",")}`;
   if (key === lastKey) return;
-  const prevKey = lastKey;
+  const sameOpen = ph === "open" && lastKey.startsWith("open:") && lastKey.endsWith(`:${config.updatedAt}`);
   lastKey = key;
+  if (sameOpen) {
+    updateOpen();
+    if (gifts.length > lastCount && lastCount >= 0) {
+      const r = document.getElementById("nGift")?.getBoundingClientRect();
+      if (r) sparkleAt(r.left + r.width / 2, r.top + r.height / 2, 30);
+    }
+    lastCount = gifts.length;
+    return;
+  }
 
   clearInterval(quoteTimer);
-  let node;
-  if (ph === "setup" || ph === "open") node = lobby();
-  else if (ph === "closed") node = closed();
-  else if (ph === "finished") node = ending(true);
+  let nodes;
+  if (ph === "setup") nodes = vSetup();
+  else if (ph === "open") nodes = vOpen();
+  else if (ph === "closed") nodes = vClosed();
+  else if (ph === "finished") nodes = vEnding(true);
   else {
     const i = config.revealIndex;
     const order = config.revealOrder;
-    if (i < 0) node = intro();
-    else if (i >= order.length) node = ending(false);
-    else {
-      node = teacherView(order[i]);
-      if (prevKey !== key) confetti();
-    }
+    if (i < 0) nodes = vIntro();
+    else if (i >= order.length) nodes = vEnding(false);
+    else nodes = vTeacher(order[i]);
   }
-  node.classList.add("fade-in");
-  $body.replaceChildren(node);
+  $body.replaceChildren(...nodes.filter(Boolean));
+
+  if (ph === "open") lastCount = gifts.length;
 }
 
 async function poll() {
