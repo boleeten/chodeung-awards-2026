@@ -261,7 +261,7 @@ function vTeacher(id) {
       ? el("div", { class: "msgs" + dense }, msgs.map((g, i) => {
           const m = el("div", { class: "msg" },
             el("div", { class: "q", text: `“${g.m}”` }),
-            el("div", { class: "by" }, el("b", { text: AWARDS[g.a]?.name || "" }), g.g ? ` · ${nameOf(g.g)} 선생님` : ""));
+            el("div", { class: "by" }, el("b", { text: AWARDS[g.a]?.name || "" })));
           m.style.animationDelay = `${1.6 + i * 0.35}s`;
           return m;
         }))

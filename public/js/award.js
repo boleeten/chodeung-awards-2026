@@ -45,7 +45,7 @@ async function main() {
     mine.some((g) => g.m) ? el("div", { class: "msgs" },
       mine.filter((g) => g.m).map((g) => el("div", { class: "m" },
         el("div", { text: `“${g.m}”` }),
-        el("div", { class: "by", text: `${AWARDS[g.a]?.name || ""}${g.g ? ` · ${nameOf(g.g)} 선생님` : ""}` })))) : null,
+        el("div", { class: "by", text: AWARDS[g.a]?.name || "" })))) : null,
     el("div", { class: "foot" }, el("div", { class: "d", text: "2026년 12월" }), el("div", { class: "o", text: "초등부 교사 일동" })),
   );
   const fit = () => { cert.style.setProperty("--u", `${cert.clientWidth / 100}px`); };
