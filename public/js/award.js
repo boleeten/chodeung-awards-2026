@@ -52,7 +52,12 @@ async function main() {
   const save = async () => {
     if (!window.html2canvas) return toast("이미지 저장을 지원하지 않는 브라우저예요. 화면을 캡처해 주세요.");
     try {
-      if (document.fonts?.ready) await document.fonts.ready;
+      // 상장에 쓰인 글자가 담긴 글꼴 조각을 모두 불러온 뒤에 저장
+      if (document.fonts?.load) {
+        const txt = cert.textContent;
+        await Promise.all([document.fonts.load('700 40px "Gowun Batang"', txt), document.fonts.load('400 40px "Gowun Batang"', txt), document.fonts.load('700 40px "Cinzel"', "2026 TEACHER AWARDS")]).catch(() => {});
+        await document.fonts.ready;
+      }
       const canvas = await window.html2canvas(cert, { scale: Math.max(2, 1080 / cert.clientWidth), backgroundColor: "#000000", useCORS: true });
       const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
       const file = new File([blob], `${t.name}_참고마웠상.png`, { type: "image/png" });
