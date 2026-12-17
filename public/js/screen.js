@@ -174,22 +174,10 @@ function vSetup() {
 
 function vOpen() {
   setBg(BG.open); setFx("open"); $beams.classList.remove("on");
-  const { config, gifts } = state;
-  const givers = new Set(gifts.map((g) => g.g).filter(Boolean)).size;
-  const recent = [...gifts].sort((a, b) => b.ts - a.ts).slice(0, 3);
-  const qr = el("div", { class: "qr-mini" }); qr.innerHTML = qrSvg(joinUrl);
-  const nGift = el("div", { class: "n", id: "nGift", text: String(gifts.length) });
-  const feed = buildFeed(recent);
+  const nGift = el("div", { class: "n", id: "nGift", text: String(state.gifts.length) });
   return [
-    pos(el("div", { class: "title t-m", text: EVENT_SUBTITLE }), "margin-top:12vh;font-size:4.6vmin"),
-    el("div", { class: "panel" },
-      el("div", { style: "display:flex;flex-direction:column;align-items:center;gap:.8vmin" }, qr,
-        el("div", { style: "font-family:var(--sans);font-size:1.4vmin;color:var(--gold)", text: shortUrl })),
-      el("div", { class: "vr" }),
-      el("div", { class: "stat" }, nGift, el("div", { class: "l", text: "전해진 상" })),
-      config.showGiver ? el("div", { class: "stat" }, el("div", { class: "n", id: "nGiver", text: `${givers}` }), el("div", { class: "l", text: `참여 / ${config.teachers.length}명` })) : null,
-      el("div", { class: "vr" }),
-      feed),
+    el("div", { class: "panel solo" },
+      el("div", { class: "stat" }, nGift, el("div", { class: "l", text: "전해진 상" }))),
   ];
 }
 
@@ -205,14 +193,8 @@ function buildFeed(recent) {
 }
 
 function updateOpen() {
-  const { gifts } = state;
-  const recent = [...gifts].sort((a, b) => b.ts - a.ts).slice(0, 3);
-  const f = document.getElementById("feed");
-  if (f) f.replaceWith(buildFeed(recent));
   const n = document.getElementById("nGift");
-  if (n) { n.textContent = String(gifts.length); n.classList.remove("pulse"); void n.offsetWidth; n.classList.add("pulse"); }
-  const g = document.getElementById("nGiver");
-  if (g) g.textContent = String(new Set(gifts.map((x) => x.g).filter(Boolean)).size);
+  if (n) { n.textContent = String(state.gifts.length); n.classList.remove("pulse"); void n.offsetWidth; n.classList.add("pulse"); }
 }
 
 function vClosed() {
