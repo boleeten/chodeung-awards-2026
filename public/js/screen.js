@@ -1,6 +1,11 @@
 import { AWARDS, EVENT_TITLE, EVENT_SUBTITLE } from "./awards.js";
 import { api, el } from "./api.js";
-import { sound } from "./sound.js";
+import { sound as soundImpl } from "./sound.js";
+
+// 소리 사용 여부 (false: 배경음악·효과음 모두 끔. 다시 켜려면 true)
+const SOUND_ON = false;
+const noop = () => {};
+const sound = SOUND_ON ? soundImpl : { setScene: noop, reveal: noop, ding: noop, toggle: noop, unlock: async () => {}, onChange: noop, useExternalMusic: noop, enabled: false, ready: false };
 
 const pin = new URLSearchParams(location.search).get("pin") || "";
 const $body = document.getElementById("body");
@@ -280,7 +285,7 @@ function render() {
   const { config, gifts } = state;
   const ph = config.phase;
   $ph.textContent = { setup: "READY", open: "NOW AWARDING", closed: "CLOSED", reveal: "CEREMONY", finished: "THANK YOU" }[ph] || "";
-  $hint.textContent = pin ? "← → 진행 · F 전체화면 · M 소리" : "F 전체화면 · M 소리";
+  $hint.textContent = (pin ? "← → 진행 · F 전체화면" : "F 전체화면") + (SOUND_ON ? " · M 소리" : "");
 
   let key = ph;
   if (ph === "setup") key += `:${config.updatedAt}`;
@@ -343,7 +348,7 @@ const YT_ID = "Abtso3fd1bs";
 const YT_VOL = { setup: 55, open: 60, closed: 45, intro: 35, teacher: 30, ending: 55 };
 let yt = null, ytReady = false, ytScene = "setup", duckUntil = 0;
 const $yt = el("div", { class: "yt", title: "배경음악" }, el("div", { id: "ytPlayer" }));
-document.body.append($yt);
+if (SOUND_ON) document.body.append($yt);
 window.onYouTubeIframeAPIReady = () => {
   yt = new window.YT.Player("ytPlayer", {
     width: 200, height: 113, videoId: YT_ID,
@@ -354,7 +359,7 @@ window.onYouTubeIframeAPIReady = () => {
     },
   });
 };
-{ const sc = document.createElement("script"); sc.src = "https://www.youtube.com/iframe_api"; sc.onerror = () => { $yt.hidden = true; }; document.head.append(sc); }
+if (SOUND_ON) { const sc = document.createElement("script"); sc.src = "https://www.youtube.com/iframe_api"; sc.onerror = () => { $yt.hidden = true; }; document.head.append(sc); }
 function ytApply() {
   if (!ytReady) return;
   const want = sound.enabled && sound.ready;
@@ -368,12 +373,12 @@ function ytApply() {
 }
 function ytScene_(name) { ytScene = name; ytApply(); }
 function ytDuck(ms) { duckUntil = Date.now() + ms; ytApply(); setTimeout(ytApply, ms + 50); }
-setInterval(ytApply, 3000);
+if (SOUND_ON) setInterval(ytApply, 3000);
 
 /* ---------- sound toggle ---------- */
 const $snd = el("button", { class: "snd", type: "button", "aria-label": "소리 켜기/끄기" });
 const $gate = el("button", { class: "snd-gate", type: "button" }, "🔊  화면을 한 번 클릭하면 음악과 효과음이 켜져요");
-document.body.append($snd, $gate);
+if (SOUND_ON) document.body.append($snd, $gate);
 function paintSnd() {
   $snd.textContent = sound.enabled ? "🔊 소리 켬" : "🔇 소리 끔";
   $gate.hidden = sound.ready || !sound.enabled;
@@ -386,7 +391,7 @@ addEventListener("pointerdown", unlockOnce);
 addEventListener("keydown", (e) => { if (e.key !== "m" && e.key !== "M") unlockOnce(); });
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "m" || e.key === "M") { sound.toggle(); return; }
+  if (SOUND_ON && (e.key === "m" || e.key === "M")) { sound.toggle(); return; }
   if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); step(1); }
   if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); step(-1); }
   if (e.key === "f" || e.key === "F") {
