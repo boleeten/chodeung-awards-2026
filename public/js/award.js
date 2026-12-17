@@ -1,4 +1,4 @@
-import { AWARDS, EVENT_SUBTITLE } from "./awards.js";
+import { AWARDS, EVENT_SUBTITLE, representativeAward } from "./awards.js";
 import { api, el, toast, LEAF_SVG } from "./api.js";
 
 const qs = new URLSearchParams(location.search);
@@ -36,10 +36,12 @@ async function main() {
   for (const g of mine) counts.set(g.a, (counts.get(g.a) || 0) + 1);
   const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
 
+  const rep = representativeAward(config, tid, gifts);
   const cert = el("div", { class: "cert", id: "cert" },
     el("div", { class: "eb", text: "2026 TEACHER AWARDS" }),
     el("div", { class: "title", text: EVENT_SUBTITLE }),
     el("div", { class: "nm", text: `${t.name} 선생님` }),
+    rep ? el("div", { class: "rep" }, el("div", { class: "rep-l", text: "대표 상" }), el("div", { class: "rep-n", text: AWARDS[rep.id].name })) : null,
     mine.some((g) => g.m) ? el("div", { class: "msgs" },
       mine.filter((g) => g.m).map((g) => el("div", { class: "m" },
         el("div", { text: `“${g.m}”` }),

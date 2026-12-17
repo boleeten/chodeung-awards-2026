@@ -1,4 +1,4 @@
-import { AWARDS, EVENT_TITLE, EVENT_SUBTITLE } from "./awards.js";
+import { AWARDS, EVENT_TITLE, EVENT_SUBTITLE, representativeAward } from "./awards.js";
 import { api, el } from "./api.js";
 import { sound as soundImpl } from "./sound.js";
 
@@ -243,39 +243,29 @@ function vEnding(withQr) {
 function vTeacher(id) {
   setBg(BG.teacher); setFx("teacher"); $beams.classList.add("on");
   const mine = state.gifts.filter((g) => g.r === id);
-  const counts = new Map();
-  for (const g of mine) counts.set(g.a, (counts.get(g.a) || 0) + 1);
-  const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
-  const top = ranked.length ? ranked[0][1] : 0;
-  const msgs = mine.filter((g) => g.m).sort(() => Math.random() - 0.5);
-
-  const quote = el("div", { class: "quote" });
-  let qi = 0;
-  const showQuote = () => {
-    if (!msgs.length) { quote.replaceChildren(el("div", { class: "q", text: "함께해 주셔서 고맙습니다." })); return; }
-    const g = msgs[qi % msgs.length];
-    quote.replaceChildren(
-      el("div", { class: "q", text: `“${g.m}”` }),
-      el("div", { class: "by" }, el("b", { text: AWARDS[g.a]?.name || "" }), g.g ? ` · ${nameOf(g.g)} 선생님이` : ""),
-      msgs.length > 1 ? el("div", { class: "pg", text: `${(qi % msgs.length) + 1} / ${msgs.length}` }) : null);
-    qi++;
-  };
-  showQuote();
-  if (msgs.length > 1) quoteTimer = setInterval(showQuote, 7000);
+  const rep = representativeAward(state.config, id, state.gifts);
+  const msgs = mine.filter((g) => g.m);
+  const dense = msgs.length > 4 ? " dense" : "";
 
   setTimeout(() => burst(360), 500);
 
   return [
-    pos(el("div", { class: "eb", text: "CONGRATULATIONS" }), "margin-top:12vh"),
-    pos(el("div", { class: "name", text: nameOf(id) }), "margin-top:1.4vmin"),
+    pos(el("div", { class: "eb", text: "CONGRATULATIONS" }), "margin-top:9vh"),
+    pos(el("div", { class: "name", text: nameOf(id) }), "margin-top:1.2vmin"),
     el("div", { class: "sfx", text: "선생님" }),
-    el("div", { class: "count" }, "받은 상", el("b", { text: String(mine.length) }), "개"),
-    el("div", { class: "chips" }, ranked.map(([a, n], i) => {
-      const c = el("span", { class: "chip" + (n === top && top > 1 ? " best" : "") }, AWARDS[a]?.name || "", n > 1 ? el("i", { text: `×${n}` }) : null);
-      c.style.animationDelay = `${1.1 + i * 0.18}s`;
-      return c;
-    })),
-    quote,
+    rep ? el("div", { class: "rep" },
+      el("div", { class: "rep-l", text: "대표 상" }),
+      el("div", { class: "rep-n", text: AWARDS[rep.id].name }),
+      el("div", { class: "rep-d", text: AWARDS[rep.id].desc })) : null,
+    msgs.length
+      ? el("div", { class: "msgs" + dense }, msgs.map((g, i) => {
+          const m = el("div", { class: "msg" },
+            el("div", { class: "q", text: `“${g.m}”` }),
+            el("div", { class: "by" }, el("b", { text: AWARDS[g.a]?.name || "" }), g.g ? ` · ${nameOf(g.g)} 선생님` : ""));
+          m.style.animationDelay = `${1.6 + i * 0.35}s`;
+          return m;
+        }))
+      : el("div", { class: "msgs" }, el("div", { class: "msg", style: "animation-delay:1.6s" }, el("div", { class: "q", text: "함께해 주셔서 고맙습니다." }))),
   ];
 }
 

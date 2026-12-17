@@ -120,6 +120,23 @@
   .snd-gate { position: fixed; left: 50%; top: 9vh; transform: translateX(-50%); z-index: 6; font-family: var(--serif); font-size: 2vmin; color: #2a0707;
     background: linear-gradient(180deg, #f3d48b, #c8963c); border: 0; padding: 1.2vmin 2.6vmin; box-shadow: 0 0 3vmin rgba(255,200,100,.5); cursor: pointer; animation: gatePulse 2s ease-in-out infinite; }
   @keyframes gatePulse { 50% { box-shadow: 0 0 5vmin rgba(255,200,100,.8); } }
+  /* 대표 상 */
+  .rep { margin-top: 2.4vmin; opacity: 0; animation: repIn 1s cubic-bezier(.2,.9,.3,1.2) 0.9s forwards !important; }
+  .rep-l { font-family: var(--serif); font-size: 1.9vmin; letter-spacing: .3em; color: var(--cream-dim); }
+  .rep-n { font-family: var(--serif); font-weight: 700; font-size: 6.4vmin; line-height: 1.2; margin-top: .6vmin; color: var(--gold);
+    text-shadow: 0 0 2.6vmin rgba(255, 196, 90, .6), 0 .4vmin 1.4vmin rgba(0,0,0,.8); }
+  .rep-d { font-family: var(--serif); font-size: 2.1vmin; color: var(--cream-dim); margin-top: .6vmin; }
+  @keyframes repIn { from { opacity: 0; transform: scale(.85); filter: blur(.8vmin); } to { opacity: 1; transform: none; filter: none; } }
+  /* 칭찬 메시지 전체 */
+  .msgs { margin-top: 3vmin; width: min(74vw, 120vmin); display: flex; flex-direction: column; gap: 1vmin; }
+  .msg { padding: 1.3vmin 3vmin; background: rgba(20, 4, 4, .55); border-top: 1px solid rgba(230,189,106,.45); backdrop-filter: blur(4px); opacity: 0; animation: qIn .7s ease forwards; }
+  .msg:last-child { border-bottom: 1px solid rgba(230,189,106,.45); }
+  .msg .q { font-family: var(--serif); font-size: 2.6vmin; line-height: 1.45; color: #fff4dc; }
+  .msg .by { font-family: var(--serif); font-size: 1.7vmin; color: var(--cream-dim); margin-top: .5vmin; }
+  .msg .by b { color: var(--gold); }
+  .msgs.dense .msg { padding: .9vmin 2.4vmin; }
+  .msgs.dense .msg .q { font-size: 2vmin; }
+  .msgs.dense .msg .by { font-size: 1.4vmin; }
   /* Netlify 무료 요금제 배지: 작고 흐리게 (마우스를 올리면 원래대로) */
   #nl-badge-frame { transform: scale(0.55) !important; transform-origin: 100% 100% !important; opacity: 0.35 !important; transition: opacity .3s, transform .3s; }
   #nl-badge-frame:hover { transform: scale(1) !important; opacity: 1 !important; }

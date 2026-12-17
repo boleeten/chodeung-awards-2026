@@ -92,3 +92,17 @@ export function missionsFor(config, giverId) {
   for (let s = 1; s <= k; s++) out.push(ids[(pos + s) % n]);
   return out;
 }
+
+// 대표 상: 가장 많이 받은 상. 횟수가 같으면 무작위로 하나.
+// 무작위는 (설정 seed + 선생님 id)로 고정되어, 대형 화면·상장 어디서 봐도 같은 상이 나온다.
+export function representativeAward(config, teacherId, gifts) {
+  const counts = new Map();
+  for (const g of gifts) if (g.r === teacherId && AWARDS[g.a]) counts.set(g.a, (counts.get(g.a) || 0) + 1);
+  if (!counts.size) return null;
+  const max = Math.max(...counts.values());
+  const tied = [...counts.keys()].filter((a) => counts.get(a) === max).sort();
+  let h = (config.seed || 1) >>> 0;
+  for (const ch of String(teacherId)) h = Math.imul(h ^ ch.charCodeAt(0), 2654435761) >>> 0;
+  const pick = tied[mulberry32(h)() * tied.length | 0];
+  return { id: pick, count: max, total: [...counts.values()].reduce((a, b) => a + b, 0) };
+}
