@@ -41,13 +41,7 @@ async function main() {
     el("div", { class: "title", text: EVENT_SUBTITLE }),
     el("div", { class: "dept", text: "초등부" }),
     el("div", { class: "nm", text: `${t.name} 선생님` }),
-    ranked.length ? el("div", { class: "aws" }, ranked.map(([a, n]) =>
-      el("span", { class: "aw" }, AWARDS[a]?.name || "", n > 1 ? el("i", { text: `×${n}` }) : null))) : null,
     el("p", { class: "p", text: "올 한 해 아이들과 동료 곁에서 함께해 주셔서 고맙습니다. 당신의 섬김을 기억하며 이 상장을 드립니다." }),
-    mine.some((g) => g.m) ? el("div", { class: "msgs" },
-      mine.filter((g) => g.m).map((g) => el("div", { class: "m" },
-        el("div", { text: `“${g.m}”` }),
-        el("div", { class: "by", text: `${AWARDS[g.a]?.name || ""}${g.g ? ` · ${nameOf(g.g)} 선생님` : ""}` })))) : null,
     el("div", { class: "foot" }, el("div", { class: "d", text: "2026년 12월" }), el("div", { class: "o", text: "초등부 교사 일동" })),
   );
   const fit = () => { cert.style.setProperty("--u", `${cert.clientWidth / 100}px`); };
