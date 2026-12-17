@@ -37,31 +37,27 @@ async function main() {
   const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
 
   const cert = el("div", { class: "cert", id: "cert" },
-    el("div", { class: "in" }, el("div", { class: "in2" },
-      el("div", { class: "eb", text: "2026 TEACHER AWARDS" }),
-      el("h1", { text: EVENT_SUBTITLE }),
-      el("div", { class: "rule" }),
-      el("div", { class: "to", text: "초등부" }),
-      el("div", { class: "nm", text: `${t.name} 선생님` }),
-      el("p", { class: "p", text: mine.length
-        ? `올 한 해 아이들과 동료 곁에서 함께해 주셔서 고맙습니다. 동료 선생님들이 마음을 모아 아래 ${mine.length}개의 상을 드립니다.`
-        : "올 한 해 아이들과 동료 곁에서 함께해 주셔서 고맙습니다. 당신의 섬김을 기억하며 이 상장을 드립니다." }),
-      ranked.length ? el("div", { class: "aws" }, ranked.map(([a, n]) =>
-        el("div", { class: "aw" },
-          el("div", { style: "flex:1" }, el("div", { class: "n", text: AWARDS[a]?.name || "" }), el("div", { class: "d", text: AWARDS[a]?.desc || "" })),
-          n > 1 ? el("span", { class: "x", text: `×${n}` }) : null))) : null,
-      mine.some((g) => g.m) ? el("div", { class: "msgs" },
-        el("div", { class: "hd2", text: "칭찬 한 줄" }),
-        mine.filter((g) => g.m).map((g) => el("div", { class: "m" },
-          el("div", { text: g.m }),
-          el("div", { class: "by", text: `${AWARDS[g.a]?.name || ""}${g.g ? ` · ${nameOf(g.g)} 선생님` : ""}` })))) : null,
-      el("div", { class: "foot" }, "2026년 12월", el("b", { text: "초등부 교사 일동" })),
-    )));
+    el("div", { class: "eb", text: "2026 TEACHER AWARDS" }),
+    el("div", { class: "title", text: EVENT_SUBTITLE }),
+    el("div", { class: "dept", text: "초등부" }),
+    el("div", { class: "nm", text: `${t.name} 선생님` }),
+    ranked.length ? el("div", { class: "aws" }, ranked.map(([a, n]) =>
+      el("span", { class: "aw" }, AWARDS[a]?.name || "", n > 1 ? el("i", { text: `×${n}` }) : null))) : null,
+    el("p", { class: "p", text: "올 한 해 아이들과 동료 곁에서 함께해 주셔서 고맙습니다. 당신의 섬김을 기억하며 이 상장을 드립니다." }),
+    mine.some((g) => g.m) ? el("div", { class: "msgs" },
+      mine.filter((g) => g.m).map((g) => el("div", { class: "m" },
+        el("div", { text: `“${g.m}”` }),
+        el("div", { class: "by", text: `${AWARDS[g.a]?.name || ""}${g.g ? ` · ${nameOf(g.g)} 선생님` : ""}` })))) : null,
+    el("div", { class: "foot" }, el("div", { class: "d", text: "2026년 12월" }), el("div", { class: "o", text: "초등부 교사 일동" })),
+  );
+  const fit = () => { cert.style.setProperty("--u", `${cert.clientWidth / 100}px`); };
+  addEventListener("resize", fit);
 
   const save = async () => {
     if (!window.html2canvas) return toast("이미지 저장을 지원하지 않는 브라우저예요. 화면을 캡처해 주세요.");
     try {
-      const canvas = await window.html2canvas(document.getElementById("cert"), { scale: 2, backgroundColor: "#ffffff" });
+      if (document.fonts?.ready) await document.fonts.ready;
+      const canvas = await window.html2canvas(cert, { scale: Math.max(2, 1080 / cert.clientWidth), backgroundColor: "#000000", useCORS: true });
       const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
       const file = new File([blob], `${t.name}_참고마웠상.png`, { type: "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -75,8 +71,9 @@ async function main() {
 
   $app.replaceChildren(cert,
     el("div", { class: "acts" },
-      el("button", { class: "btn green", onclick: save }, "이미지로 저장"),
-      el("a", { class: "btn line", href: "/" }, "처음으로")));
+      el("button", { class: "btn gold", onclick: save }, "이미지로 저장"),
+      el("a", { class: "btn ghost-d", href: "/" }, "처음으로")));
+  fit();
 }
 
 main();
