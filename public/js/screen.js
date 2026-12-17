@@ -65,6 +65,7 @@ addEventListener("resize", resize);
 resize();
 
 const GOLDS = ["#ffe6a8", "#f3cf7a", "#e6b24f", "#fff4d6", "#d89a3a"];
+const CONFETTI = ["#ff4d6d", "#ffb703", "#3a86ff", "#06d6a0", "#ff70a6", "#8338ec", "#ffd60a", "#fb5607", "#ffffff", "#f3cf7a"];
 let parts = [];
 let fxMode = "";
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -101,7 +102,7 @@ function burst(n = 160) {
   for (let i = 0; i < n; i++) {
     const side = i % 2 ? 1 : -1;
     parts.push({ t: "cf", x: W / 2 + side * rnd(W * 0.05, W * 0.38), y: rnd(-40, -5), w: rnd(6, 13), h: rnd(3, 7), a: rnd(0, 6.28), va: rnd(-0.2, 0.2),
-      vx: rnd(-1.2, 1.2), vy: rnd(1.5, 4.5), sw: rnd(0, 6.28), c: GOLDS[(Math.random() * GOLDS.length) | 0], life: 1 });
+      vx: rnd(-1.2, 1.2), vy: rnd(1.5, 4.5), sw: rnd(0, 6.28), c: CONFETTI[(Math.random() * CONFETTI.length) | 0], life: 1, solid: true });
   }
 }
 function sparkleAt(x, y, n = 26) {
@@ -145,6 +146,7 @@ function frame(now) {
         if (p.t === "fl") Object.assign(p, flake(true)); else { parts.splice(i, 1); continue; }
       }
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a);
+      if (p.solid) ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = (p.t === "fl" ? 0.75 : 0.95) * (p.life ?? 1) * (0.55 + 0.45 * Math.abs(Math.cos(p.a * 2)));
       ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.sw)) + 1);
       ctx.restore();
@@ -255,7 +257,7 @@ function vTeacher(id) {
   showQuote();
   if (msgs.length > 1) quoteTimer = setInterval(showQuote, 7000);
 
-  setTimeout(() => burst(180), 500);
+  setTimeout(() => burst(360), 500);
 
   return [
     pos(el("div", { class: "eb", text: "CONGRATULATIONS" }), "margin-top:12vh"),
