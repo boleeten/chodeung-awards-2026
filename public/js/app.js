@@ -89,7 +89,7 @@ function vHome() {
   return el("div", { class: "fade-in" },
     el("div", { style: "padding:36px 0 8px" },
       el("div", { class: "eyebrow", text: EVENT_TITLE }),
-      el("h1", { class: "title-xl", text: EVENT_SUBTITLE }),
+      el("h1", { class: "title-xl", text: "오늘은 내가 시상자" }),
       el("p", { style: "margin:14px 0 0;font-size:17px" }, el("b", { text: `${nameOf(S.me)} 선생님,` }), " 올 한 해 함께한 선생님께 상을 드려 주세요.")),
     ms.length ? el("div", { class: "sec" },
       el("div", { class: "sec-hd" },
