@@ -190,3 +190,19 @@ textarea.msg:focus { border-color: var(--ink); }
   opacity: 0.3 !important;
   pointer-events: none !important;
 }
+
+/* 종료 단계: 상장 안내 강조 */
+.cert-cta {
+  display: flex; align-items: center; gap: 12px;
+  margin: 20px 0 0; padding: 18px 18px;
+  background: var(--green-700); color: var(--on-ink);
+  font-size: 19px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.35;
+  animation: ctaPulse 1.8s ease-in-out infinite;
+}
+.cert-cta .arrow {
+  flex: none; width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--on-ink); color: var(--green-700);
+  font-size: 18px; animation: ctaBounce 1.2s ease-in-out infinite;
+}
+@keyframes ctaPulse { 50% { box-shadow: 0 0 0 6px var(--green-tint); } }
+@keyframes ctaBounce { 50% { transform: translateY(4px); } }
