@@ -65,7 +65,7 @@ function vPick() {
   return el("div", { class: "fade-in" },
     el("div", { style: "padding:44px 0 28px" },
       el("div", { class: "eyebrow", text: EVENT_TITLE }),
-      el("h1", { class: "title-xl", text: EVENT_SUBTITLE }),
+      el("h1", { class: "title-xl", text: S.cfg.phase === "finished" ? "상장이 도착했어요" : EVENT_SUBTITLE }),
       el("p", { class: "muted", style: "margin:12px 0 0", text: S.cfg.phase === "finished" ? "내 이름을 누르면 내 상장이 열려요." : "내 이름을 눌러 입장해 주세요." })),
     list.length > 12 ? el("input", {
       class: "search", type: "search", placeholder: "이름 검색", value: S.query,
