@@ -65,10 +65,10 @@ function vPick() {
   return el("div", { class: "fade-in" },
     el("div", { style: "padding:44px 0 28px" },
       el("div", { class: "eyebrow", text: EVENT_TITLE }),
-      el("h1", { class: "title-xl", text: S.cfg.phase === "finished" ? "상장이 도착했어요" : EVENT_SUBTITLE }),
+      el("h1", { class: "title-xl", text: S.cfg.phase === "finished" ? "상장이 도착했어요" : "별의별 시상식" }),
       S.cfg.phase === "finished"
         ? el("p", { class: "cert-cta" }, el("span", { class: "arrow", text: "↓" }), "내 이름을 누르면 내 상장이 열려요")
-        : el("p", { class: "muted", style: "margin:12px 0 0", text: "내 이름을 눌러 입장해 주세요." })),
+        : el("p", { class: "cert-cta" }, el("span", { class: "arrow", text: "↓" }), "내 이름을 눌러 입장해 주세요")),
     list.length > 12 ? el("input", {
       class: "search", type: "search", placeholder: "이름 검색", value: S.query,
       oninput: (e) => { S.query = e.target.value; const pos = e.target.selectionStart; render(); const s = $app.querySelector(".search"); s.focus(); s.setSelectionRange(pos, pos); },
