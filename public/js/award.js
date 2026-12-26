@@ -10,7 +10,7 @@ function center(title, desc) {
   const n = el("div", { class: "center", style: "min-height:70vh" },
     el("div", { class: "leaf" }), el("h2", { class: "title-l", text: title }),
     el("p", { class: "muted", style: "margin:10px 0 0", text: desc }),
-    el("a", { class: "btn line", style: "margin-top:24px", href: "/" }, "처음으로"));
+    el("a", { class: "btn line", style: "margin-top:24px", href: "/?switch=1" }, "이름 다시 고르기"));
   n.querySelector(".leaf").innerHTML = LEAF_SVG;
   return n;
 }
@@ -75,7 +75,7 @@ async function main() {
   $app.replaceChildren(cert,
     el("div", { class: "acts" },
       el("button", { class: "btn gold", onclick: save }, "이미지로 저장"),
-      el("a", { class: "btn ghost-d", href: "/" }, "처음으로")));
+      el("a", { class: "btn ghost-d", href: "/?switch=1" }, "다른 이름 보기")));
   fit();
 }
 

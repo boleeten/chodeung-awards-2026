@@ -8,6 +8,11 @@ const $back = document.getElementById("back");
 const $who = document.getElementById("who");
 
 const LS = { me: "aw26_me", token: "aw26_token" };
+if (new URLSearchParams(location.search).has("switch")) {
+  localStorage.removeItem("aw26_me");
+  history.replaceState(null, "", "/");
+}
+
 const S = {
   cfg: null,
   me: localStorage.getItem(LS.me) || "",
@@ -61,7 +66,7 @@ function vPick() {
     el("div", { style: "padding:44px 0 28px" },
       el("div", { class: "eyebrow", text: EVENT_TITLE }),
       el("h1", { class: "title-xl", text: EVENT_SUBTITLE }),
-      el("p", { class: "muted", style: "margin:12px 0 0", text: "내 이름을 눌러 입장해 주세요." })),
+      el("p", { class: "muted", style: "margin:12px 0 0", text: S.cfg.phase === "finished" ? "내 이름을 누르면 내 상장이 열려요." : "내 이름을 눌러 입장해 주세요." })),
     list.length > 12 ? el("input", {
       class: "search", type: "search", placeholder: "이름 검색", value: S.query,
       oninput: (e) => { S.query = e.target.value; const pos = e.target.selectionStart; render(); const s = $app.querySelector(".search"); s.focus(); s.setSelectionRange(pos, pos); },
@@ -272,6 +277,12 @@ function sheet(title, desc, buttons) {
 }
 
 async function pickMe(id, force = false) {
+  if (S.cfg?.phase === "finished") {
+    S.me = id;
+    localStorage.setItem(LS.me, id);
+    location.replace(`/award.html?t=${encodeURIComponent(id)}`);
+    return;
+  }
   try {
     const r = await api("/api/me", { method: "POST", body: { g: id, token: token(), force } });
     if (r.conflict) {
@@ -341,6 +352,10 @@ async function loadMine() {
 function routeByPhase(force = false) {
   if (!S.me || !teacher(S.me)) {
     if (S.view !== "pick" || force) go("pick");
+    return;
+  }
+  if (S.cfg.phase === "finished") {
+    location.replace(`/award.html?t=${encodeURIComponent(S.me)}`);
     return;
   }
   if (S.cfg.phase === "open") {
