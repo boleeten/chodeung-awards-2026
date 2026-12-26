@@ -1,4 +1,4 @@
-import { AWARDS, missionsFor } from "./awards.js";
+import { AWARDS, missionsFor, buildRevealPlan, revealStepInfo, REVEAL_SUBSTEPS } from "./awards.js";
 import { api, el, toast, byName } from "./api.js";
 
 const $app = document.getElementById("app");
@@ -12,7 +12,7 @@ const PH = [
   ["setup", "준비", "명단 입력"],
   ["open", "시상 시작", "참가자 입장"],
   ["closed", "마감", "더 못 보내요"],
-  ["reveal", "시상식", "한 분씩 공개"],
+  ["reveal", "시상식", "상별로 발표"],
   ["finished", "종료", "상장 공개"],
 ];
 
@@ -110,33 +110,40 @@ function renderPhase() {
 }
 
 function renderReveal() {
-  const { revealOrder: order, revealIndex: i, phase } = S.config;
-  const curTxt = i < 0 ? "오프닝 화면" : i >= order.length ? "마무리 화면" : `${i + 1}번째 · ${nameOf(order[i])} 선생님`;
+  const { revealIndex: i, phase } = S.config;
+  const plan = buildRevealPlan(S.config, S.gifts);
+  const info = revealStepInfo(plan, i);
+  const SUB = ["의미 소개", "상 이름 공개", "받는 분 공개"];
+  const desc = (inf) => inf.kind === "intro" ? "오프닝 화면" : inf.kind === "ending" ? "마무리 화면"
+    : `${inf.k + 1}/${plan.length} · ${AWARDS[plan[inf.k].award].name} · ${SUB[inf.sub]}`;
+  const nextInfo = revealStepInfo(plan, i + 1);
   const disabled = phase !== "reveal";
   const move = async (d) => {
-    try { await admin("setReveal", { index: S.config.revealIndex + d }); renderReveal(); } catch (e) { toast(e.message); }
+    const index = Math.max(-1, Math.min(info.total, S.config.revealIndex + d));
+    try { await admin("setReveal", { index }); renderReveal(); } catch (e) { toast(e.message); }
   };
+  const sortBtn = (key, label) => el("button", {
+    class: "btn sm " + ((S.config.revealSort || "few") === key ? "" : "ghost"),
+    onclick: async () => { try { await admin("setOptions", { revealSort: key }); renderReveal(); toast("발표 순서를 바꿨어요."); } catch (e) { toast(e.message); } },
+  }, label);
+  const none = S.config.teachers.filter((t) => !S.gifts.some((g) => g.r === t.id)).length;
+  const curK = info.kind === "award" ? info.k : info.kind === "ending" ? plan.length : -1;
   $reveal.replaceChildren(el("div", { class: "box" },
-    disabled ? el("p", { class: "notice", style: "margin:0 0 14px", text: "‘시상식’ 단계에서 진행할 수 있어요. 순서는 미리 정해 둘 수 있어요." }) : null,
+    disabled ? el("p", { class: "notice", style: "margin:0 0 14px", text: "‘시상식’ 단계에서 진행할 수 있어요. 발표 순서는 미리 정해 둘 수 있어요." }) : null,
+    el("p", { class: "caption", style: "margin:0 0 10px", text: `상 기준 발표: 각 선생님의 대표 상끼리 묶어 ${plan.length}개의 상을 발표해요. 상마다 의미 → 상 이름 → 받는 분 순서로 ${REVEAL_SUBSTEPS}번 넘겨요.` }),
+    none ? el("p", { class: "notice", style: "margin:0 0 10px", text: `상을 하나도 받지 못한 ${none}분은 ‘같은 자리에 있어 줬상’과 ‘우리 초등부라서 감사했상’에 나눠서 발표돼요.` }) : null,
     el("div", { class: "caption", text: "지금 대형 화면" }),
-    el("div", { class: "now", text: curTxt }),
+    el("div", { class: "now", text: desc(info) }),
     el("div", { class: "ctrl" },
       el("button", { class: "btn line", disabled: disabled || i <= -1, onclick: () => move(-1) }, "← 이전"),
-      el("button", { class: "btn green", disabled: disabled || i >= order.length, onclick: () => move(1) }, i + 1 < order.length ? `다음 → ${nameOf(order[i + 1])}` : "다음 →")),
+      el("button", { class: "btn green", disabled: disabled || info.kind === "ending" }, nextInfo.kind === "ending" ? "다음 → 마무리" : `다음 → ${nextInfo.kind === "award" ? SUB[nextInfo.sub] : ""}`)),
     el("div", { class: "row", style: "margin-top:14px" },
-      el("button", { class: "btn ghost sm", onclick: () => setOrder([...order].sort((a, b) => nameOf(a).localeCompare(nameOf(b), "ko"))) }, "가나다순"),
-      el("button", { class: "btn ghost sm", onclick: () => setOrder(shuffle([...order])) }, "무작위 섞기"),
-      el("button", { class: "btn ghost sm", onclick: () => setOrder(byCount(order)) }, "받은 상 적은 순")),
-    el("ol", { class: "order" }, order.map((id, k) => el("li", { class: k === i ? "cur" : k < i ? "past" : "", text: nameOf(id) })))));
-}
-
-function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function byCount(order) {
-  const n = (id) => S.gifts.filter((g) => g.r === id).length;
-  return [...order].sort((a, b) => n(a) - n(b));
-}
-async function setOrder(order) {
-  try { await admin("setRevealOrder", { order }); renderReveal(); toast("순서를 바꿨어요."); } catch (e) { toast(e.message); }
+      el("span", { class: "caption", text: "발표 순서" }),
+      sortBtn("few", "받는 분 적은 상부터"), sortBtn("list", "상 목록 순서"), sortBtn("random", "무작위")),
+    el("ol", { class: "order" }, plan.map((p, k) => el("li", { class: k === curK ? "cur" : k < curK ? "past" : "",
+      text: `${AWARDS[p.award].name} (${p.recipients.map(nameOf).join(", ")})` })))));
+  const nextBtn = $reveal.querySelector(".ctrl .btn.green");
+  nextBtn.addEventListener("click", () => move(1));
 }
 
 function renderLinks() {

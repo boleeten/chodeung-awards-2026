@@ -40,19 +40,20 @@ export default async (req) => {
       if (body.freeCount !== undefined) cfg.freeCount = Math.max(0, Math.min(10, parseInt(body.freeCount, 10) || 0));
       if (body.showGiver !== undefined) cfg.showGiver = Boolean(body.showGiver);
       if (body.reshuffle) cfg.seed = Math.floor(Math.random() * 2 ** 31);
+      if (["few", "list", "random"].includes(body.revealSort)) cfg.revealSort = body.revealSort;
       break;
     }
 
     case "setPhase": {
       if (!PHASES.includes(body.phase)) return json({ error: "phase" }, 400);
       cfg.phase = body.phase;
-      if (body.phase === "reveal" && cfg.revealIndex >= cfg.revealOrder.length) cfg.revealIndex = -1;
+      if (body.phase === "reveal") cfg.revealIndex = -1;
       break;
     }
 
     case "setReveal": {
-      const max = cfg.revealOrder.length; // max == 마무리 화면
-      cfg.revealIndex = Math.max(-1, Math.min(max, parseInt(body.index, 10)));
+      // 상마다 3단계 × 최대 상 개수까지 (화면에서 실제 단계 수로 다시 맞춘다)
+      cfg.revealIndex = Math.max(-1, Math.min(999, parseInt(body.index, 10) || 0));
       break;
     }
 

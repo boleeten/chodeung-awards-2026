@@ -1,4 +1,4 @@
-import { AWARDS, EVENT_TITLE, EVENT_SUBTITLE, representativeAward } from "./awards.js";
+import { AWARDS, EVENT_TITLE, EVENT_SUBTITLE, representativeAward, buildRevealPlan, revealStepInfo } from "./awards.js";
 import { api, el } from "./api.js";
 import { sound as soundImpl } from "./sound.js";
 
@@ -269,6 +269,44 @@ function vTeacher(id) {
   ];
 }
 
+function vAwardSlide(plan, info) {
+  setBg(BG.teacher); setFx("teacher"); $beams.classList.add("on");
+  const slide = plan[info.k];
+  const aw = AWARDS[slide.award];
+  const head = el("div", { class: "eb", text: `AWARD ${info.k + 1} / ${plan.length}` });
+  if (info.sub === 0) {
+    return [
+      pos(head, "margin-top:24vh"),
+      pos(el("div", { class: "sub", text: "이 상은" }), "margin-top:4vmin;font-size:3.4vmin"),
+      pos(el("div", { class: "title", text: `${aw.desc}께` }), "margin-top:1.6vmin;font-size:6.2vmin;max-width:80vw"),
+      pos(el("div", { class: "sub", text: "드립니다" }), "margin-top:1.6vmin;font-size:3.4vmin"),
+    ];
+  }
+  if (info.sub === 1) {
+    return [
+      pos(head, "margin-top:24vh"),
+      pos(el("div", { class: "sub", text: aw.desc }), "margin-top:3vmin;font-size:2.8vmin"),
+      el("div", { class: "aw-big", text: aw.name }),
+      pos(el("div", { class: "sub", text: "받는 분은…" }), "margin-top:3vmin;font-size:3vmin"),
+    ];
+  }
+  const n = slide.recipients.length;
+  const size = n <= 2 ? 10 : n <= 4 ? 8 : n <= 8 ? 6.2 : n <= 14 ? 4.8 : 3.8;
+  setTimeout(() => burst(360), 300);
+  const f = slide.featured;
+  return [
+    pos(head, `margin-top:${n > 8 ? 9 : 17}vh`),
+    el("div", { class: "aw-mid", text: aw.name }),
+    el("div", { class: "winners", style: `--s:${size}vmin` }, slide.recipients.map((id, i) => {
+      const w = el("span", { class: "winner" }, nameOf(id), el("small", { text: " 선생님" }));
+      w.style.animationDelay = `${0.15 + i * 0.22}s`;
+      return w;
+    })),
+    f ? el("div", { class: "feat", style: `animation-delay:${0.6 + n * 0.22}s` },
+      el("div", { class: "q", text: `“${f.m}”` })) : null,
+  ];
+}
+
 /* ---------- render loop ---------- */
 
 function render() {
@@ -281,7 +319,7 @@ function render() {
   if (ph === "setup") key += `:${config.updatedAt}`;
   if (ph === "open") key += `:${gifts.length}:${config.updatedAt}`;
   if (ph === "closed") key += `:${gifts.length}`;
-  if (ph === "reveal") key += `:${config.revealIndex}:${config.revealOrder.join(",")}`;
+  if (ph === "reveal") key += `:${config.revealIndex}:${config.revealSort}:${gifts.length}:${config.updatedAt}`;
   if (key === lastKey) return;
   const sameOpen = ph === "open" && lastKey.startsWith("open:") && lastKey.endsWith(`:${config.updatedAt}`);
   lastKey = key;
@@ -303,11 +341,11 @@ function render() {
   else if (ph === "closed") { nodes = vClosed(); sound.setScene("closed"); ytScene_("closed"); }
   else if (ph === "finished") { nodes = vEnding(true); sound.setScene("ending"); ytScene_("ending"); }
   else {
-    const i = config.revealIndex;
-    const order = config.revealOrder;
-    if (i < 0) { nodes = vIntro(); sound.setScene("intro"); ytScene_("intro"); ytDuck(4500); }
-    else if (i >= order.length) { nodes = vEnding(false); sound.setScene("ending"); ytScene_("ending"); }
-    else { nodes = vTeacher(order[i]); sound.setScene("teacher"); sound.reveal(); ytScene_("teacher"); ytDuck(7500); }
+    const plan = buildRevealPlan(config, gifts);
+    const info = revealStepInfo(plan, config.revealIndex);
+    if (info.kind === "intro") { nodes = vIntro(); sound.setScene("intro"); ytScene_("intro"); }
+    else if (info.kind === "ending") { nodes = vEnding(false); sound.setScene("ending"); ytScene_("ending"); }
+    else { nodes = vAwardSlide(plan, info); sound.setScene("teacher"); if (info.sub === 2) sound.reveal(); ytScene_("teacher"); }
   }
   $body.replaceChildren(...nodes.filter(Boolean));
 
@@ -323,7 +361,7 @@ async function poll() {
 
 async function step(delta) {
   if (!pin || !state || state.config.phase !== "reveal") return;
-  const max = state.config.revealOrder.length;
+  const max = revealStepInfo(buildRevealPlan(state.config, state.gifts), 0).total;
   const index = Math.max(-1, Math.min(max, state.config.revealIndex + delta));
   try {
     const r = await api("/api/admin", { method: "POST", body: { pin, action: "setReveal", index } });

@@ -137,6 +137,19 @@
   .msgs.dense .msg { padding: .9vmin 2.4vmin; }
   .msgs.dense .msg .q { font-size: 2vmin; }
   .msgs.dense .msg .by { font-size: 1.4vmin; }
+  /* 상 기준 발표 */
+  .aw-big { font-family: var(--serif); font-weight: 700; font-size: 11vmin; line-height: 1.15; color: var(--gold); margin-top: 2vmin; max-width: 86vw;
+    text-shadow: 0 0 3vmin rgba(255, 196, 90, .7), 0 0 8vmin rgba(255, 170, 60, .35), 0 .5vmin 1.6vmin rgba(0,0,0,.8); animation: nameIn 1.3s cubic-bezier(.2,.8,.2,1) both !important; }
+  .aw-mid { font-family: var(--serif); font-weight: 700; font-size: 6vmin; line-height: 1.2; color: var(--gold); margin-top: 1.4vmin;
+    text-shadow: 0 0 2.4vmin rgba(255, 196, 90, .6), 0 .4vmin 1.4vmin rgba(0,0,0,.8); }
+  .winners { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.6vmin 4vmin; margin-top: 4vmin; width: 86vw; }
+  .winner { font-family: var(--serif); font-weight: 700; font-size: var(--s); line-height: 1.2; color: #fff4dc; white-space: nowrap; opacity: 0;
+    text-shadow: 0 0 2.4vmin rgba(255, 200, 110, .7), 0 .4vmin 1.4vmin rgba(0,0,0,.85); animation: winIn .8s cubic-bezier(.2,.9,.3,1.25) forwards; }
+  .winner small { font-size: .45em; font-weight: 400; color: var(--cream-dim); }
+  @keyframes winIn { from { opacity: 0; transform: translateY(2vmin) scale(.85); filter: blur(.6vmin); } to { opacity: 1; transform: none; filter: none; } }
+  .feat { margin-top: 4.4vmin; width: min(72vw, 116vmin); padding: 1.8vmin 3vmin; background: rgba(20,4,4,.55); border-top: 1px solid rgba(230,189,106,.5); border-bottom: 1px solid rgba(230,189,106,.5);
+    backdrop-filter: blur(4px); opacity: 0; animation: qIn .8s ease forwards; }
+  .feat .q { font-family: var(--serif); font-size: 2.8vmin; line-height: 1.5; color: #fff4dc; }
   /* Netlify 무료 요금제 배지: 작고 흐리게 (마우스를 올리면 원래대로) */
   #nl-badge-frame { transform: scale(0.55) !important; transform-origin: 100% 100% !important; opacity: 0.35 !important; transition: opacity .3s, transform .3s; }
   #nl-badge-frame:hover { transform: scale(1) !important; opacity: 1 !important; }

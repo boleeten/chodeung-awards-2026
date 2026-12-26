@@ -118,3 +118,53 @@ export function representativeAward(config, teacherId, gifts) {
   const pick = tied[mulberry32(h)() * tied.length | 0];
   return { id: pick, count: max, total: [...counts.values()].reduce((a, b) => a + b, 0) };
 }
+
+// 아무 상도 받지 못한 선생님을 나눠 넣을 상 (번갈아 배정)
+export const FALLBACK_AWARDS = ["a37", "a35"]; // 같은 자리에 있어 줬상, 우리 초등부라서 감사했상
+
+function seeded(config, key) {
+  let h = (config.seed || 1) >>> 0;
+  for (const ch of String(key)) h = Math.imul(h ^ ch.charCodeAt(0), 2654435761) >>> 0;
+  return mulberry32(h);
+}
+
+// 시상식 발표 계획: 대표 상 기준으로 묶어서 상마다 한 번씩 발표한다.
+// 반환: [{ award, recipients: [teacherId...], featured: gift|null }]
+export function buildRevealPlan(config, gifts) {
+  const teachers = config.teachers || [];
+  const nameOf = (id) => (teachers.find((t) => t.id === id) || {}).name || "";
+  const groups = new Map();
+  const add = (a, id) => { if (!groups.has(a)) groups.set(a, []); groups.get(a).push(id); };
+  const none = [];
+  for (const t of [...teachers].sort((x, y) => x.name.localeCompare(y.name, "ko"))) {
+    const rep = representativeAward(config, t.id, gifts);
+    if (rep) add(rep.id, t.id); else none.push(t.id);
+  }
+  none.forEach((id, i) => add(FALLBACK_AWARDS[i % FALLBACK_AWARDS.length], id));
+
+  const order = Object.keys(AWARDS);
+  let plan = [...groups.entries()].map(([award, recipients]) => {
+    recipients.sort((a, b) => nameOf(a).localeCompare(nameOf(b), "ko"));
+    const mine = gifts.filter((g) => g.m && recipients.includes(g.r));
+    const pool = mine.filter((g) => g.a === award).length ? mine.filter((g) => g.a === award) : mine;
+    const featured = pool.length ? [...pool].sort((x, y) => (x.ts || 0) - (y.ts || 0))[Math.floor(seeded(config, "msg" + award)() * pool.length)] : null;
+    return { award, recipients, featured };
+  });
+  const sort = config.revealSort || "few";
+  if (sort === "list") plan.sort((x, y) => order.indexOf(x.award) - order.indexOf(y.award));
+  else if (sort === "random") {
+    const r = seeded(config, "order");
+    plan.sort((x, y) => order.indexOf(x.award) - order.indexOf(y.award));
+    for (let i = plan.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [plan[i], plan[j]] = [plan[j], plan[i]]; }
+  } else plan.sort((x, y) => x.recipients.length - y.recipients.length || order.indexOf(x.award) - order.indexOf(y.award));
+  return plan;
+}
+
+// 발표 단계: 상마다 3단계 (0: 의미, 1: 상 이름, 2: 받는 분)
+export const REVEAL_SUBSTEPS = 3;
+export function revealStepInfo(plan, index) {
+  const total = plan.length * REVEAL_SUBSTEPS;
+  if (index < 0) return { kind: "intro", total };
+  if (index >= total) return { kind: "ending", total };
+  return { kind: "award", k: Math.floor(index / REVEAL_SUBSTEPS), sub: index % REVEAL_SUBSTEPS, total };
+}

@@ -18,6 +18,7 @@ export const DEFAULT_CONFIG = {
   seed: 20261225,
   revealOrder: [],
   revealIndex: -1,
+  revealSort: "few",
   updatedAt: 0,
 };
 
@@ -42,6 +43,7 @@ export function publicConfig(c) {
     seed: c.seed,
     revealOrder: c.revealOrder,
     revealIndex: c.revealIndex,
+    revealSort: c.revealSort,
     updatedAt: c.updatedAt,
   };
 }
