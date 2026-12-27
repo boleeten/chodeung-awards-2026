@@ -36,6 +36,19 @@
   .ctrl .btn { min-height: 64px; font-size: 17px; }
   .now { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
   details summary { cursor: pointer; font-weight: 700; font-size: 14px; padding: 6px 0; }
+  .gift-row { border-bottom: 1px solid var(--line-light); }
+  .gift-row summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 4px; }
+  .gift-row summary::-webkit-details-marker { display: none; }
+  .gift-row summary::after { content: "▾"; grid-column: 2; grid-row: 2; justify-self: end; color: var(--ink-muted); font-size: 12px; }
+  .gift-row[open] summary::after { content: "▴"; }
+  .g-name { font-weight: 600; font-size: 15px; }
+  .g-count { font-weight: 700; color: var(--green-700); font-variant-numeric: tabular-nums; }
+  .g-count.warn { color: var(--error); }
+  .g-rep { grid-column: 1; font-size: 13px; color: var(--ink-muted); }
+  .g-list { list-style: none; margin: 0 0 12px; padding: 0 4px; }
+  .g-list li { padding: 8px 12px; background: var(--surface-sunken); margin-top: 6px; font-size: 14px; }
+  .g-list li b { color: var(--green-700); }
+  .g-msg { margin-top: 4px; color: var(--ink-soft); line-height: 1.5; }
   .login { max-width: 360px; margin: 18vh auto 0; text-align: center; }
   .login input { width: 100%; height: 56px; border: 1px solid var(--line); font-size: 24px; letter-spacing: .4em; text-align: center; outline: none; margin-top: 20px; }
   .login input:focus { border-color: var(--ink); }

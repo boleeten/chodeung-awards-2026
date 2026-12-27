@@ -1,4 +1,4 @@
-import { AWARDS, missionsFor, buildRevealPlan, revealStepInfo, REVEAL_SUBSTEPS } from "./awards.js";
+import { AWARDS, missionsFor, buildRevealPlan, revealStepInfo, REVEAL_SUBSTEPS, representativeAward } from "./awards.js";
 import { api, el, toast, byName } from "./api.js";
 
 const $app = document.getElementById("app");
@@ -59,13 +59,16 @@ function loginView() {
 
 /* ---------- main ---------- */
 
-let $phase, $reveal, $status, $roster, $opts, $links;
+let $phase, $reveal, $status, $roster, $opts, $links, $gifts;
+const openRows = new Set();
+let giftQuery = "";
 
 function layout() {
   $logout.hidden = false;
   $phase = el("div");
   $reveal = el("div");
   $status = el("div");
+  $gifts = el("div");
   $links = el("div");
   $opts = el("div");
   $roster = el("div");
@@ -77,6 +80,7 @@ function layout() {
     sec("시상식 진행", $reveal),
     sec("주소와 QR", $links),
     sec("현황", $status),
+    sec("받은 상 목록 (실시간)", $gifts),
     sec("교사 명단", $roster),
     sec("설정", $opts),
     sec("초기화", dangerZone()),
@@ -194,6 +198,51 @@ function renderStatus() {
   ].filter(Boolean));
 }
 
+function fmtTime(ts) {
+  if (!ts) return "";
+  const d = new Date(ts);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+function renderGifts() {
+  const { config, gifts } = S;
+  if (!config.teachers.length) { $gifts.replaceChildren(el("p", { class: "caption", text: "명단을 저장하면 보여요." })); return; }
+  const recent = [...gifts].sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 8);
+  const q = giftQuery.trim();
+  const teachers = [...config.teachers].sort(byName).filter((t) => !q || t.name.includes(q));
+  const search = el("input", { type: "search", placeholder: "이름 검색", value: giftQuery, class: "search", style: "margin:0 0 10px" });
+  search.addEventListener("input", () => { giftQuery = search.value; const pos = search.selectionStart; renderGifts(); const n = $gifts.querySelector("input"); n.focus(); n.setSelectionRange(pos, pos); });
+
+  $gifts.replaceChildren(
+    el("div", { class: "box" },
+      el("div", { class: "caption", style: "margin-bottom:8px", text: `최근 받은 상 · 5초마다 새로고침 · 전체 ${gifts.length}개` }),
+      recent.length ? el("table", {}, el("tbody", {}, recent.map((g) => el("tr", {},
+        el("td", { class: "num", style: "width:56px;color:var(--ink-muted)", text: fmtTime(g.ts) }),
+        el("td", { style: "font-weight:600", text: `${nameOf(g.r)}` }),
+        el("td", { style: "color:var(--green-700);font-weight:600", text: AWARDS[g.a]?.name || "" }),
+        el("td", { class: "caption", text: g.g ? `← ${nameOf(g.g)}` : "" }))))) : el("p", { class: "caption", style: "margin:0", text: "아직 보낸 상이 없어요." })),
+    el("div", { class: "box" },
+      search,
+      el("div", {}, teachers.map((t) => {
+        const mine = gifts.filter((g) => g.r === t.id).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+        const rep = representativeAward(config, t.id, gifts);
+        const d = el("details", { class: "gift-row" });
+        if (openRows.has(t.id)) d.open = true;
+        d.addEventListener("toggle", () => { if (d.open) openRows.add(t.id); else openRows.delete(t.id); });
+        d.append(
+          el("summary", {},
+            el("span", { class: "g-name", text: t.name }),
+            el("span", { class: "g-count" + (mine.length ? "" : " warn"), text: `${mine.length}개` }),
+            el("span", { class: "g-rep", text: rep ? `대표 상 · ${AWARDS[rep.id].name}` : "아직 받은 상 없음" })),
+          mine.length ? el("ul", { class: "g-list" }, mine.map((g) => el("li", {},
+            el("div", {}, el("b", { text: AWARDS[g.a]?.name || "" }), el("span", { class: "caption", text: `  ${g.g ? nameOf(g.g) + " 선생님 · " : ""}${fmtTime(g.ts)}` })),
+            g.m ? el("div", { class: "g-msg", text: `“${g.m}”` }) : null))) : null);
+        return d;
+      })),
+      el("p", { class: "caption", style: "margin:10px 0 0", text: "이름을 누르면 받은 상과 칭찬 메시지를 볼 수 있어요. 보낸 사람 이름은 관리자 화면에서만 보여요." })),
+  );
+}
+
 function renderRoster() {
   const ta = el("textarea", { class: "roster", placeholder: "한 줄에 한 분씩 이름을 적어 주세요.\n예)\n김은혜\n박소망\n이믿음" });
   ta.value = S.config.teachers.map((t) => t.name).join("\n");
@@ -253,6 +302,7 @@ function renderAll() {
   renderPhase();
   renderReveal();
   renderStatus();
+  if (document.activeElement !== $gifts.querySelector("input")) renderGifts();
   if (!$opts.contains(document.activeElement)) renderOpts();
   if (!rosterDirty && document.activeElement?.tagName !== "TEXTAREA") renderRoster();
 }
